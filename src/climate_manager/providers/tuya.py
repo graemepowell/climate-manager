@@ -126,7 +126,6 @@ class TuyaProvider(ClimateProvider):
             [
                 self._settings.tuya_api_key.strip(),
                 self._settings.tuya_api_secret.strip(),
-                self._settings.tuya_api_user.strip(),
             ]
         )
         has_local_file = bool(
@@ -140,7 +139,7 @@ class TuyaProvider(ClimateProvider):
             apiRegion=self._settings.tuya_api_region or "eu",
             apiKey=self._settings.tuya_api_key,
             apiSecret=self._settings.tuya_api_secret,
-            apiUser=self._settings.tuya_api_user,
+            apiDeviceID=self._settings.tuya_api_device_id.strip() or None,
         )
 
     def _load_local_devices(self) -> list[dict[str, Any]]:
@@ -164,7 +163,7 @@ class TuyaProvider(ClimateProvider):
                 status="unconfigured",
                 enabled=True,
                 message=(
-                    "Set TUYA_API_KEY, TUYA_API_SECRET, TUYA_API_USER "
+                    "Set TUYA_API_KEY and TUYA_API_SECRET "
                     "(or TUYA_DEVICES_FILE) in .env to enable Tuya."
                 ),
                 capabilities=self.supported_capabilities,
@@ -197,10 +196,15 @@ class TuyaProvider(ClimateProvider):
         if self._settings.tuya_api_key.strip():
             cloud = self._cloud_client()
             raw = cloud.getdevices(verbose=True)
-            if isinstance(raw, dict) and raw.get("Error"):
-                raise RuntimeError(str(raw.get("Error")))
+            if isinstance(raw, dict):
+                if raw.get("Error") or raw.get("success") is False:
+                    raise RuntimeError(str(raw.get("Error") or raw.get("msg") or raw))
+                result = raw.get("result", [])
+                if isinstance(result, list):
+                    return result
             if isinstance(raw, list):
                 return raw
+            return []
         return self._load_local_devices()
 
     def _fetch_cloud_readings_sync(self) -> list[ClimateDevice]:

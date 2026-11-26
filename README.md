@@ -59,10 +59,10 @@ Web Frontend (HTML/JS) ──(MCP JSON-RPC /mcp)──► FastAPI + FastMCP Serv
 2. Link your **Tuya Smart** or **Smart Life** mobile app account via QR code under **Devices → Link Tuya App Account**.
 3. Under **Service API**, subscribe to **IoT Core** and **Authorization Token Management** (free trial / basic tier).
 4. Copy these into `.env`:
-   - `TUYA_API_REGION` (`eu`, `us`, `cn`, or `in` — match your data center)
-   - `TUYA_API_KEY` (Access ID / Client ID)
-   - `TUYA_API_SECRET` (Access Secret / Client Secret)
-   - `TUYA_API_USER` (UID from the Linked App Account tab)
+   - `TUYA_API_REGION` (`eu` for Central Europe / UK, `us`, `cn`, or `in`)
+   - `TUYA_API_KEY` (Access ID / Client ID from **Overview**)
+   - `TUYA_API_SECRET` (Access Secret / Client Secret from **Overview**)
+   - `TUYA_API_DEVICE_ID` *(optional)* — any single Device ID from the **Devices** tab if needed for user lookup
 5. *(Optional)* Run `uv run python -m tinytuya wizard` to export `devices.json` for faster local LAN polling, and set `TUYA_DEVICES_FILE=devices.json`.
 6. *(Optional)* Set `TUYA_ROOM_MAP_JSON` in `.env` to map device IDs to room names if your Tuya devices don't carry room labels.
 

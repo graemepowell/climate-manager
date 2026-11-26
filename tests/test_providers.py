@@ -60,7 +60,6 @@ async def test_tuya_provider_unconfigured_status() -> None:
         climate_providers="tuya",
         tuya_api_key="",
         tuya_api_secret="",
-        tuya_api_user="",
         tuya_devices_file="",
     )
     provider = TuyaProvider(settings)
@@ -75,17 +74,20 @@ async def test_tuya_provider_with_mocked_cloud(monkeypatch: pytest.MonkeyPatch) 
         def __init__(self, **_: Any) -> None:
             pass
 
-        def getdevices(self, verbose: bool = False) -> list[dict[str, Any]]:
+        def getdevices(self, verbose: bool = False) -> dict[str, Any]:
             assert verbose is True
-            return [
-                {
-                    "id": "dev-1",
-                    "name": "Office - Radiator",
-                    "category": "wkf",
-                    "product_name": "Smart TRV",
-                    "online": True,
-                }
-            ]
+            return {
+                "success": True,
+                "result": [
+                    {
+                        "id": "dev-1",
+                        "name": "Office - Radiator",
+                        "category": "wkf",
+                        "product_name": "Smart TRV",
+                        "online": True,
+                    }
+                ],
+            }
 
         def getstatus(self, device_id: str) -> dict[str, Any]:
             assert device_id == "dev-1"
@@ -103,7 +105,6 @@ async def test_tuya_provider_with_mocked_cloud(monkeypatch: pytest.MonkeyPatch) 
         climate_providers="tuya",
         tuya_api_key="key",
         tuya_api_secret="secret",
-        tuya_api_user="uid",
     )
     provider = TuyaProvider(settings)
     devices = await provider.get_readings()

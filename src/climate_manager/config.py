@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     tuya_api_region: str = Field(default="eu")
     tuya_api_key: str = Field(default="")
     tuya_api_secret: str = Field(default="")
-    tuya_api_user: str = Field(default="")
+    tuya_api_device_id: str = Field(default="")
     tuya_devices_file: str = Field(default="")
     tuya_room_map_json: str = Field(default="")
 
