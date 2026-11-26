@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Climate Manager — MCP Dashboard</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">MCP-Driven Home Telemetry</div>
+        <h1 id="app-title">Climate Manager</h1>
+      </div>
+      <div class="topbar-actions">
+        <span id="last-updated" class="muted">Connecting to /mcp…</span>
+        <button id="refresh-btn" class="btn" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <section id="stats-bar" class="stats-bar"></section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Integrations</h2>
+        <span class="muted">Discovered via <code>list_integrations</code> / <code>get_temperatures</code></span>
+      </div>
+      <div id="integrations-list" class="integrations-grid"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Rooms</h2>
+        <div id="provider-filters" class="filter-pills"></div>
+      </div>
+      <div id="rooms-grid" class="rooms-grid"></div>
+    </section>
+
+    <details class="panel inspector">
+      <summary>
+        <span>MCP Inspector</span>
+        <span id="mcp-tools-count" class="muted"></span>
+      </summary>
+      <div id="mcp-inspector-body" class="inspector-body"></div>
+    </details>
+  </div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

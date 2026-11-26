@@ -1,0 +1,14 @@
+services:
+  climate-manager:
+    build: .
+    container_name: climate-manager
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      CLIMATE_HOST: "0.0.0.0"
+      CLIMATE_PORT: "8000"
+    # Use host networking on Linux/Raspberry Pi if using local LAN discovery (TinyTuya / Tapo / WF-RAC):
+    # network_mode: host
+    restart: unless-stopped

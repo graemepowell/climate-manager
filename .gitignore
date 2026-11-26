@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Local secrets & device maps
+.env
+*.local.env
+devices.json
+snapshot.json
+tuya-raw.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
