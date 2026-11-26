@@ -9,7 +9,11 @@ import pytest
 from climate_manager.config import Settings
 from climate_manager.providers import build_registry
 from climate_manager.providers.base import summarize_rooms
-from climate_manager.providers.tuya import TuyaProvider, parse_tuya_status_items
+from climate_manager.providers.tuya import (
+    TuyaProvider,
+    parse_tuya_scales,
+    parse_tuya_status_items,
+)
 
 
 def test_parse_tuya_status_items_scales_values() -> None:
@@ -30,8 +34,30 @@ def test_parse_tuya_status_items_scales_values() -> None:
 
 
 def test_parse_tuya_status_items_handles_hundredths() -> None:
-    parsed = parse_tuya_status_items([{"code": "temp_current", "value": 1946}])
+    parsed = parse_tuya_status_items(
+        [{"code": "temp_current", "value": 1946}], scales={"temp_current": 2}
+    )
     assert parsed["temperature_c"] == 19.5
+
+
+def test_parse_tuya_status_items_low_temp_uses_scale_one() -> None:
+    parsed = parse_tuya_status_items([{"code": "va_temperature", "value": 54}])
+    assert parsed["temperature_c"] == 5.4
+
+
+def test_parse_tuya_scales_extracts_spec_scales() -> None:
+    scales = parse_tuya_scales(
+        {
+            "success": True,
+            "result": {
+                "status": [
+                    {"code": "va_temperature", "values": '{"unit":"℃","scale":1}'},
+                    {"code": "temp_set", "values": '{"unit":"℃","scale":0}'},
+                ]
+            },
+        }
+    )
+    assert scales == {"va_temperature": 1, "temp_set": 0}
 
 
 @pytest.fixture
@@ -41,7 +67,7 @@ def anyio_backend() -> str:
 
 @pytest.mark.anyio
 async def test_mock_provider_discover_and_summarize() -> None:
-    settings = Settings(climate_providers="mock")
+    settings = Settings(_env_file=None, climate_providers="mock")
     registry = build_registry(settings)
 
     devices = await registry.read_all()
@@ -57,6 +83,7 @@ async def test_mock_provider_discover_and_summarize() -> None:
 @pytest.mark.anyio
 async def test_tuya_provider_unconfigured_status() -> None:
     settings = Settings(
+        _env_file=None,
         climate_providers="tuya",
         tuya_api_key="",
         tuya_api_secret="",
@@ -89,6 +116,18 @@ async def test_tuya_provider_with_mocked_cloud(monkeypatch: pytest.MonkeyPatch) 
                 ],
             }
 
+        def getdps(self, device_id: str) -> dict[str, Any]:
+            assert device_id == "dev-1"
+            return {
+                "success": True,
+                "result": {
+                    "status": [
+                        {"code": "temp_current", "values": '{"scale": 1}'},
+                        {"code": "temp_set", "values": '{"scale": 1}'},
+                    ]
+                },
+            }
+
         def getstatus(self, device_id: str) -> dict[str, Any]:
             assert device_id == "dev-1"
             return {
@@ -102,6 +141,7 @@ async def test_tuya_provider_with_mocked_cloud(monkeypatch: pytest.MonkeyPatch) 
 
     monkeypatch.setattr("climate_manager.providers.tuya.tinytuya.Cloud", FakeCloud)
     settings = Settings(
+        _env_file=None,
         climate_providers="tuya",
         tuya_api_key="key",
         tuya_api_secret="secret",

@@ -31,7 +31,7 @@ def anyio_backend() -> str:
 
 @pytest.mark.anyio
 async def test_health_and_static_frontend() -> None:
-    app = create_app(settings=Settings(climate_providers="mock"))
+    app = create_app(settings=Settings(_env_file=None, climate_providers="mock"))
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(
@@ -48,7 +48,7 @@ async def test_health_and_static_frontend() -> None:
 
 @pytest.mark.anyio
 async def test_mcp_tools_list_and_call() -> None:
-    app = create_app(settings=Settings(climate_providers="mock,tuya"))
+    app = create_app(settings=Settings(_env_file=None, climate_providers="mock,tuya"))
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
