@@ -18,6 +18,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -27,7 +31,7 @@ body {
 }
 
 .shell {
-  max-width: 1280px;
+  max-width: 1360px;
   margin: 0 auto;
   padding: 24px 20px 48px;
   display: flex;
@@ -61,6 +65,11 @@ h2 {
   font-size: 1.05rem;
 }
 
+h3 {
+  margin: 4px 0 0;
+  font-size: 1.15rem;
+}
+
 .muted {
   color: var(--muted);
   font-size: 0.85rem;
@@ -69,7 +78,33 @@ h2 {
 .topbar-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
+}
+
+.view-toggle {
+  display: inline-flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.toggle-btn {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toggle-btn.active {
+  background: var(--accent);
+  color: #082f49;
 }
 
 .btn {
@@ -84,6 +119,22 @@ h2 {
 
 .btn:hover {
   filter: brightness(1.08);
+}
+
+.icon-btn {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.icon-btn:hover {
+  color: var(--text);
+  border-color: var(--accent);
 }
 
 .stats-bar {
@@ -216,6 +267,12 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.room-card.is-highlighted {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28);
 }
 
 .room-header {
@@ -287,6 +344,159 @@ h2 {
   text-align: right;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* Floor plan view */
+.floorplan-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.temp-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+}
+
+.legend-dot.cold { background: #163759; }
+.legend-dot.cool { background: #1b2f48; }
+.legend-dot.comfort { background: #13392d; }
+.legend-dot.warm { background: #462419; }
+.legend-dot.none { background: #1e293b; }
+
+.floorplan-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.floorplan-layout.has-drawer {
+  grid-template-columns: minmax(0, 1fr) 330px;
+}
+
+@media (max-width: 980px) {
+  .floorplan-layout.has-drawer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.floorplan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 16px;
+}
+
+.floorplan-grid.single-floor {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 520px) {
+  .floorplan-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.floorplan-card {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.floorplan-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.floorplan-card-title {
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+
+.floorplan-svg-wrap {
+  --bg-fill: transparent;
+  --room-fill: #1e293b;
+  --garden-fill: #0f291e;
+  --cupboard-fill: #0f172a;
+  --wall-stroke: #94a3b8;
+  --garden-stroke: #64748b;
+  --window-stroke: #38bdf8;
+  --label-fill: #f8fafc;
+  --divider-stroke: #475569;
+  --stair-stroke: #64748b;
+  width: 100%;
+  background: rgba(11, 17, 32, 0.45);
+  border-radius: 10px;
+  padding: 6px;
+}
+
+.floorplan-svg-wrap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 520px;
+}
+
+.floorplan-svg-wrap .window-frame {
+  fill: #0f172a;
+}
+
+.floorplan-svg-wrap .window-glass {
+  fill: rgba(56, 189, 248, 0.25);
+}
+
+.floorplan-svg-wrap polygon.is-selected {
+  stroke: var(--accent) !important;
+  stroke-width: 4px !important;
+  stroke-linejoin: round;
+  filter: brightness(1.12);
+}
+
+.floorplan-svg-wrap .sensor-anchor {
+  cursor: pointer;
+}
+
+.room-drawer {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: sticky;
+  top: 20px;
+}
+
+.drawer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
 }
 
 .inspector summary {

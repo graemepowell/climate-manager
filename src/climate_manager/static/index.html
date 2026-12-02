@@ -14,6 +14,10 @@
         <h1 id="app-title">Climate Manager</h1>
       </div>
       <div class="topbar-actions">
+        <div class="view-toggle" role="group" aria-label="View mode">
+          <button id="view-rooms-btn" class="toggle-btn" type="button">Rooms Grid</button>
+          <button id="view-floorplan-btn" class="toggle-btn" type="button">Floor Plan</button>
+        </div>
         <span id="last-updated" class="muted">Connecting to /mcp…</span>
         <button id="refresh-btn" class="btn" type="button">Refresh</button>
       </div>
@@ -24,17 +28,49 @@
     <section class="panel">
       <div class="panel-header">
         <h2>Integrations</h2>
-        <span class="muted">Discovered via <code>list_integrations</code> / <code>get_temperatures</code></span>
+        <div id="provider-filters" class="filter-pills"></div>
       </div>
       <div id="integrations-list" class="integrations-grid"></div>
     </section>
 
-    <section class="panel">
+    <section id="rooms-panel" class="panel">
       <div class="panel-header">
         <h2>Rooms</h2>
-        <div id="provider-filters" class="filter-pills"></div>
+        <span class="muted">Grouped from <code>get_temperatures</code></span>
       </div>
       <div id="rooms-grid" class="rooms-grid"></div>
+    </section>
+
+    <section id="floorplan-panel" class="panel" hidden>
+      <div class="panel-header">
+        <div class="floorplan-title-row">
+          <h2>Floor Plan</h2>
+          <div class="temp-legend" aria-label="Temperature scale">
+            <span class="legend-item"><span class="legend-dot cold"></span>&lt;15°C</span>
+            <span class="legend-item"><span class="legend-dot cool"></span>15–18°C</span>
+            <span class="legend-item"><span class="legend-dot comfort"></span>18–22°C</span>
+            <span class="legend-item"><span class="legend-dot warm"></span>&gt;22°C</span>
+            <span class="legend-item"><span class="legend-dot none"></span>No sensor</span>
+          </div>
+        </div>
+        <div id="floorplan-controls" class="floorplan-controls">
+          <div id="floor-filters" class="filter-pills"></div>
+        </div>
+      </div>
+      <div class="floorplan-layout">
+        <div id="floorplan-grid" class="floorplan-grid"></div>
+        <aside id="room-drawer" class="room-drawer" hidden>
+          <div class="drawer-header">
+            <div>
+              <div id="drawer-floor" class="eyebrow"></div>
+              <h3 id="drawer-title">Select a room</h3>
+            </div>
+            <button id="drawer-close-btn" class="icon-btn" type="button" aria-label="Close room details">✕</button>
+          </div>
+          <div id="drawer-summary" class="room-meta"></div>
+          <div id="drawer-devices" class="device-list"></div>
+        </aside>
+      </div>
     </section>
 
     <details class="panel inspector">

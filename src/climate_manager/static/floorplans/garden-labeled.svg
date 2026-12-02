@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 320" width="100%" height="100%" data-floor="garden" data-labeled="true">
+  <defs>
+    <style>
+      .bg-canvas { fill: var(--bg-fill, #ffffff); }
+      .room-zone {
+        fill: var(--room-fill, #f8fafc);
+        stroke: none;
+        transition: fill 0.25s ease;
+        cursor: pointer;
+      }
+      .room-zone:hover {
+        filter: brightness(0.96);
+      }
+      .garden-zone {
+        fill: var(--garden-fill, #f0fdf4);
+        stroke: none;
+        transition: fill 0.25s ease;
+        cursor: pointer;
+      }
+      .garden-zone:hover {
+        filter: brightness(0.96);
+      }
+      .cupboard-zone {
+        fill: var(--cupboard-fill, #e2e8f0);
+        stroke: none;
+      }
+      .zone-divider {
+        stroke: var(--divider-stroke, #cbd5e1);
+        stroke-width: 1.5;
+        stroke-dasharray: 6 4;
+        fill: none;
+      }
+      .wall-ext {
+        stroke: var(--wall-stroke, #1e293b);
+        stroke-width: 6;
+        stroke-linecap: butt;
+        stroke-linejoin: miter;
+        fill: none;
+      }
+      .wall-garden {
+        stroke: var(--garden-stroke, #475569);
+        stroke-width: 3;
+        stroke-dasharray: 8 5;
+        fill: none;
+      }
+      .wall-int {
+        stroke: var(--wall-stroke, #1e293b);
+        stroke-width: 3.5;
+        stroke-linecap: butt;
+        stroke-linejoin: miter;
+        fill: none;
+      }
+      .window-glass {
+        stroke: var(--window-stroke, #0284c7);
+        stroke-width: 3.5;
+        fill: #e0f2fe;
+      }
+      .window-frame {
+        stroke: var(--wall-stroke, #1e293b);
+        stroke-width: 1.5;
+        fill: #ffffff;
+      }
+      .stairs {
+        stroke: var(--stair-stroke, #64748b);
+        stroke-width: 1.25;
+        fill: none;
+      }
+      .room-label {
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-size: 13.5px;
+        font-weight: 600;
+        fill: var(--label-fill, #1e293b);
+        text-anchor: middle;
+        dominant-baseline: central;
+        pointer-events: none;
+      }
+      .architectural-layer, .labels-layer {
+        pointer-events: none;
+      }
+    </style>
+  </defs>
+  <rect class="bg-canvas" x="0" y="0" width="520" height="320" fill="#ffffff" />
+  <g id="layer-zones">
+    <polygon id="zone-garden" class="garden-zone" data-room-name="Garden" fill="#f0fdf4" points="60,60 460,60 460,260 60,260" />
+  </g>
+  <g id="layer-architecture" class="architectural-layer">
+    <rect class="wall-garden" x="60" y="60" width="400" height="200" rx="8" ry="8" stroke="#475569" stroke-width="3" stroke-dasharray="8 5" fill="none" />
+  </g>
+  <g id="layer-sensors">
+    <g id="sensor-garden" class="sensor-anchor" data-room-name="Garden" transform="translate(260, 173)"></g>
+  </g>
+  <g id="layer-labels" class="labels-layer">
+    <text id="label-garden" class="room-label" x="260" y="147" fill="#1e293b">Garden</text>
+  </g>
+</svg>

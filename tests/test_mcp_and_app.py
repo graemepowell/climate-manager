@@ -45,6 +45,15 @@ async def test_health_and_static_frontend() -> None:
             assert index.status_code == 200
             assert "Climate Manager" in index.text
 
+            manifest = await client.get("/floorplans/floorplan-manifest.json")
+            assert manifest.status_code == 200
+            plans = manifest.json()["plans"]
+            assert len(plans) == 4
+            for plan in plans:
+                svg = await client.get(f"/floorplans/{plan['svgLabeled']}")
+                assert svg.status_code == 200
+                assert "<svg" in svg.text
+
 
 @pytest.mark.anyio
 async def test_mcp_tools_list_and_call() -> None:

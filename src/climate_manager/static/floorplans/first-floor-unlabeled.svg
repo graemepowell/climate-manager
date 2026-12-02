@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 655" width="100%" height="100%" data-floor="first" data-labeled="false">
+  <defs>
+    <style>
+      .bg-canvas { fill: var(--bg-fill, #ffffff); }
+      .room-zone {
+        fill: var(--room-fill, #f8fafc);
+        stroke: none;
+        transition: fill 0.25s ease;
+        cursor: pointer;
+      }
+      .room-zone:hover {
+        filter: brightness(0.96);
+      }
+      .garden-zone {
+        fill: var(--garden-fill, #f0fdf4);
+        stroke: none;
+        transition: fill 0.25s ease;
+        cursor: pointer;
+      }
+      .garden-zone:hover {
+        filter: brightness(0.96);
+      }
+      .cupboard-zone {
+        fill: var(--cupboard-fill, #e2e8f0);
+        stroke: none;
+      }
+      .zone-divider {
+        stroke: var(--divider-stroke, #cbd5e1);
+        stroke-width: 1.5;
+        stroke-dasharray: 6 4;
+        fill: none;
+      }
+      .wall-ext {
+        stroke: var(--wall-stroke, #1e293b);
+        stroke-width: 6;
+        stroke-linecap: butt;
+        stroke-linejoin: miter;
+        fill: none;
+      }
+      .wall-garden {
+        stroke: var(--garden-stroke, #475569);
+        stroke-width: 3;
+        stroke-dasharray: 8 5;
+        fill: none;
+      }
+      .wall-int {
+        stroke: var(--wall-stroke, #1e293b);
+        stroke-width: 3.5;
+        stroke-linecap: butt;
+        stroke-linejoin: miter;
+        fill: none;
+      }
+      .window-glass {
+        stroke: var(--window-stroke, #0284c7);
+        stroke-width: 3.5;
+        fill: #e0f2fe;
+      }
+      .window-frame {
+        stroke: var(--wall-stroke, #1e293b);
+        stroke-width: 1.5;
+        fill: #ffffff;
+      }
+      .stairs {
+        stroke: var(--stair-stroke, #64748b);
+        stroke-width: 1.25;
+        fill: none;
+      }
+      .room-label {
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-size: 13.5px;
+        font-weight: 600;
+        fill: var(--label-fill, #1e293b);
+        text-anchor: middle;
+        dominant-baseline: central;
+        pointer-events: none;
+      }
+      .architectural-layer, .labels-layer {
+        pointer-events: none;
+      }
+    </style>
+  </defs>
+  <rect class="bg-canvas" x="0" y="0" width="920" height="655" fill="#ffffff" />
+  <g id="layer-zones">
+    <polygon id="zone-first-jamie" class="room-zone" data-room-name="Jamie room" fill="#f8fafc" points="80,80 350,80 350,325 80,325" />
+    <polygon id="zone-first-emma" class="room-zone" data-room-name="Emma room" fill="#f8fafc" points="80,325 350,325 350,560 80,560" />
+    <polygon id="zone-first-bathroom" class="room-zone" data-room-name="Bathroom" fill="#f8fafc" points="350,80 530,80 530,255 350,255" />
+    <polygon id="zone-first-landing" class="room-zone" data-room-name="Landing" fill="#f8fafc" points="350,255 530,255 530,455 350,455" />
+    <polygon id="zone-first-study" class="room-zone" data-room-name="Study" fill="#f8fafc" points="350,455 530,455 530,560 350,560" />
+    <polygon id="zone-first-master" class="room-zone" data-room-name="Master Bedroom" fill="#f8fafc" points="530,80 840,80 840,470 530,470" />
+    <polygon id="zone-first-ensuite" class="room-zone" data-room-name="En-suite" fill="#f8fafc" points="530,470 840,470 840,575 530,575" />
+  </g>
+  <g id="layer-architecture" class="architectural-layer">
+    <g class="stairs" id="first-stairs" stroke="#64748b" stroke-width="1.25" fill="none">
+      <rect x="465" y="255" width="65" height="195" />
+      <line x1="465" y1="270" x2="530" y2="270" />
+      <line x1="465" y1="285" x2="530" y2="285" />
+      <line x1="465" y1="300" x2="530" y2="300" />
+      <line x1="465" y1="315" x2="530" y2="315" />
+      <line x1="465" y1="330" x2="530" y2="330" />
+      <line x1="465" y1="345" x2="530" y2="345" />
+      <line x1="465" y1="360" x2="530" y2="360" />
+      <line x1="465" y1="375" x2="530" y2="375" />
+      <line x1="465" y1="390" x2="530" y2="390" />
+      <line x1="465" y1="405" x2="530" y2="405" />
+      <line x1="465" y1="420" x2="530" y2="420" />
+      <line x1="465" y1="435" x2="530" y2="435" />
+      <line x1="497.5" y1="265" x2="497.5" y2="435" />
+      <polyline points="491,427 497.5,435 504,427" />
+    </g>
+    <polyline class="wall-ext" points="635,80 80,80 80,560 530,560 530,575 840,575 840,80 735,80" stroke="#1e293b" stroke-width="6" fill="none" />
+    <line class="wall-int" x1="80" y1="325" x2="350" y2="325" stroke="#1e293b" stroke-width="3.5" />
+    <line class="wall-int" x1="350" y1="80" x2="350" y2="260" stroke="#1e293b" stroke-width="3.5" />
+    <line class="wall-int" x1="350" y1="320" x2="350" y2="335" stroke="#1e293b" stroke-width="3.5" />
+    <line class="wall-int" x1="350" y1="395" x2="350" y2="560" stroke="#1e293b" stroke-width="3.5" />
+    <line class="wall-int" x1="350" y1="255" x2="365" y2="255" stroke="#1e293b" stroke-width="3.5" />
+    <line class="wall-int" x1="425" y1="255" x2="530" y2="255" stroke="#1e293b" stroke-width="3.5" />
+    <line class="wall-int" x1="350" y1="455" x2="365" y2="455" stroke="#1e293b" stroke-width="3.5" />
+    <line class="wall-int" x1="425" y1="455" x2="530" y2="455" stroke="#1e293b" stroke-width="3.5" />
+    <line class="wall-int" x1="530" y1="80" x2="530" y2="265" stroke="#1e293b" stroke-width="3.5" />
+    <line class="wall-int" x1="530" y1="325" x2="530" y2="560" stroke="#1e293b" stroke-width="3.5" />
+    <line class="wall-int" x1="530" y1="470" x2="655" y2="470" stroke="#1e293b" stroke-width="3.5" />
+    <line class="wall-int" x1="715" y1="470" x2="840" y2="470" stroke="#1e293b" stroke-width="3.5" />
+    <rect class="window-frame" x="140" y="76" width="120" height="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <line class="window-glass" x1="142" y1="80" x2="258" y2="80" stroke="#0284c7" stroke-width="3.5" />
+    <rect class="window-frame" x="140" y="556" width="140" height="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <line class="window-glass" x1="142" y1="560" x2="278" y2="560" stroke="#0284c7" stroke-width="3.5" />
+    <rect class="window-frame" x="395" y="76" width="80" height="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <line class="window-glass" x1="397" y1="80" x2="473" y2="80" stroke="#0284c7" stroke-width="3.5" />
+    <rect class="window-frame" x="410" y="556" width="80" height="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <line class="window-glass" x1="412" y1="560" x2="488" y2="560" stroke="#0284c7" stroke-width="3.5" />
+    <rect class="window-frame" x="650" y="571" width="75" height="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <line class="window-glass" x1="652" y1="575" x2="723" y2="575" stroke="#0284c7" stroke-width="3.5" />
+  </g>
+  <g id="layer-sensors">
+    <g id="sensor-first-jamie" class="sensor-anchor" data-room-name="Jamie room" transform="translate(215, 202)"></g>
+    <g id="sensor-first-emma" class="sensor-anchor" data-room-name="Emma room" transform="translate(215, 442)"></g>
+    <g id="sensor-first-bathroom" class="sensor-anchor" data-room-name="Bathroom" transform="translate(440, 162)"></g>
+    <g id="sensor-first-landing" class="sensor-anchor" data-room-name="Landing" transform="translate(412, 355)"></g>
+    <g id="sensor-first-study" class="sensor-anchor" data-room-name="Study" transform="translate(440, 508)"></g>
+    <g id="sensor-first-master" class="sensor-anchor" data-room-name="Master Bedroom" transform="translate(685, 275)"></g>
+    <g id="sensor-first-ensuite" class="sensor-anchor" data-room-name="En-suite" transform="translate(685, 522)"></g>
+  </g>
+</svg>

@@ -1,0 +1,202 @@
+{
+  "tuyaRoomMap": {
+    "bfdf7a4affb9a738e5aypb": "G bedroom",
+    "bfc6f97858e4318226ipwr": "Kitchen",
+    "bf70f1574649f7f4036m2l": "Garden",
+    "bf18ee6befae081e3clmkj": "Workshop",
+    "bf25a270dc6cfc1dacma0p": "Office",
+    "bf797e09a7e360ce0fyhql": "Office",
+    "10315455483fda82f039": "Office"
+  },
+  "plans": [
+    {
+      "id": "ground",
+      "title": "Ground Floor",
+      "svgLabeled": "ground-floor-labeled.svg",
+      "svgUnlabeled": "ground-floor-unlabeled.svg",
+      "zones": [
+        {
+          "zoneId": "zone-ground-dining",
+          "sensorId": "sensor-ground-dining",
+          "label": "Dining Room",
+          "roomAliases": [
+            "Dining Room",
+            "Dinning room"
+          ]
+        },
+        {
+          "zoneId": "zone-ground-lounge",
+          "sensorId": "sensor-ground-lounge",
+          "label": "Lounge",
+          "roomAliases": [
+            "Lounge",
+            "Living Room"
+          ]
+        },
+        {
+          "zoneId": "zone-ground-kitchen",
+          "sensorId": "sensor-ground-kitchen",
+          "label": "Kitchen",
+          "roomAliases": [
+            "Kitchen"
+          ],
+          "deviceIds": [
+            "bfc6f97858e4318226ipwr"
+          ]
+        },
+        {
+          "zoneId": "zone-ground-utility",
+          "sensorId": "sensor-ground-utility",
+          "label": "Utility",
+          "roomAliases": [
+            "Utility"
+          ]
+        },
+        {
+          "zoneId": "zone-ground-hallway",
+          "sensorId": "sensor-ground-hallway",
+          "label": "Hallway",
+          "roomAliases": [
+            "Hallway"
+          ]
+        },
+        {
+          "zoneId": "zone-ground-shower",
+          "sensorId": "sensor-ground-shower",
+          "label": "Shower room",
+          "roomAliases": [
+            "Shower room",
+            "WC"
+          ]
+        },
+        {
+          "zoneId": "zone-ground-bedroom",
+          "sensorId": "sensor-ground-bedroom",
+          "label": "G Bedroom",
+          "roomAliases": [
+            "G Bedroom",
+            "G bedroom"
+          ],
+          "deviceIds": [
+            "bfdf7a4affb9a738e5aypb"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "first",
+      "title": "First Floor",
+      "svgLabeled": "first-floor-labeled.svg",
+      "svgUnlabeled": "first-floor-unlabeled.svg",
+      "zones": [
+        {
+          "zoneId": "zone-first-jamie",
+          "sensorId": "sensor-first-jamie",
+          "label": "Jamie room",
+          "roomAliases": [
+            "Jamie room"
+          ]
+        },
+        {
+          "zoneId": "zone-first-emma",
+          "sensorId": "sensor-first-emma",
+          "label": "Emma room",
+          "roomAliases": [
+            "Emma room"
+          ]
+        },
+        {
+          "zoneId": "zone-first-bathroom",
+          "sensorId": "sensor-first-bathroom",
+          "label": "Bathroom",
+          "roomAliases": [
+            "Bathroom"
+          ]
+        },
+        {
+          "zoneId": "zone-first-landing",
+          "sensorId": "sensor-first-landing",
+          "label": "Landing",
+          "roomAliases": [
+            "Landing"
+          ]
+        },
+        {
+          "zoneId": "zone-first-study",
+          "sensorId": "sensor-first-study",
+          "label": "Study",
+          "roomAliases": [
+            "Study"
+          ]
+        },
+        {
+          "zoneId": "zone-first-master",
+          "sensorId": "sensor-first-master",
+          "label": "Master Bedroom",
+          "roomAliases": [
+            "Master Bedroom"
+          ]
+        },
+        {
+          "zoneId": "zone-first-ensuite",
+          "sensorId": "sensor-first-ensuite",
+          "label": "En-suite",
+          "roomAliases": [
+            "En-suite"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shed",
+      "title": "Shed",
+      "svgLabeled": "shed-labeled.svg",
+      "svgUnlabeled": "shed-unlabeled.svg",
+      "zones": [
+        {
+          "zoneId": "zone-shed-office",
+          "sensorId": "sensor-shed-office",
+          "label": "Office",
+          "roomAliases": [
+            "Office"
+          ],
+          "deviceIds": [
+            "bf25a270dc6cfc1dacma0p",
+            "bf797e09a7e360ce0fyhql",
+            "10315455483fda82f039"
+          ]
+        },
+        {
+          "zoneId": "zone-shed-workshop",
+          "sensorId": "sensor-shed-workshop",
+          "label": "Workshop",
+          "roomAliases": [
+            "Workshop"
+          ],
+          "deviceIds": [
+            "bf18ee6befae081e3clmkj"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "garden",
+      "title": "Garden",
+      "svgLabeled": "garden-labeled.svg",
+      "svgUnlabeled": "garden-unlabeled.svg",
+      "zones": [
+        {
+          "zoneId": "zone-garden",
+          "sensorId": "sensor-garden",
+          "label": "Garden",
+          "roomAliases": [
+            "Garden"
+          ],
+          "deviceIds": [
+            "bf70f1574649f7f4036m2l"
+          ]
+        }
+      ]
+    }
+  ]
+}
