@@ -3,6 +3,46 @@ const MANIFEST_URL = "/floorplans/floorplan-manifest.json";
 const SVG_NS = "http://www.w3.org/2000/svg";
 const VIEW_STORAGE_KEY = "climate_manager_view_mode";
 
+const FAVICONS = {
+  alert:
+    "data:image/svg+xml," +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">' +
+        '<path d="M8 1.5L14.8 13.8H1.2Z" fill="#ef4444" stroke="#f59e0b" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<rect x="7.2" y="5.5" width="1.6" height="4.5" rx="0.8" fill="#ffffff"/>' +
+        '<circle cx="8" cy="11.8" r="0.95" fill="#ffffff"/>' +
+        "</svg>"
+    ),
+  heating:
+    "data:image/svg+xml," +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">' +
+        '<path d="M8.6 1.2C8.6 1.2 13 4.8 13 9.2A5 5 0 1 1 3 9.2C3 6.7 4.7 4.6 5.6 3.8C5.4 5.4 6.4 6.2 7.1 5.6C7.8 5 7.4 2.8 8.6 1.2Z" fill="#e05a2b"/>' +
+        '<path d="M8 7.4C9.5 8.8 10.2 10 10.2 11.3A2.2 2.2 0 1 1 5.8 11.3C5.8 10 6.8 8.7 8 7.4Z" fill="#fde047"/>' +
+        "</svg>"
+    ),
+  cooling:
+    "data:image/svg+xml," +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">' +
+        '<g stroke="#0ea5e9" stroke-width="1.5" stroke-linecap="round">' +
+        '<line x1="8" y1="1.5" x2="8" y2="14.5"/>' +
+        '<line x1="2.4" y1="4.75" x2="13.6" y2="11.25"/>' +
+        '<line x1="13.6" y1="4.75" x2="2.4" y2="11.25"/>' +
+        '<circle cx="8" cy="8" r="1.8" fill="#0b1120"/>' +
+        "</g></svg>"
+    ),
+  idle:
+    "data:image/svg+xml," +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">' +
+        '<path d="M8 1.5a2 2 0 0 0-2 2v6.1a3.2 3.2 0 1 0 4 0V3.5a2 2 0 0 0-2-2z" fill="#1e293b" stroke="#64748b" stroke-width="1.3"/>' +
+        '<rect x="7.1" y="5" width="1.8" height="5.4" rx="0.9" fill="#64748b"/>' +
+        '<circle cx="8" cy="11.8" r="1.9" fill="#64748b"/>' +
+        "</svg>"
+    ),
+};
+
 class McpClient {
   constructor(endpoint) {
     this.endpoint = endpoint;
@@ -17,27 +57,15 @@ class McpClient {
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
       },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id,
-        method,
-        params,
-      }),
+      body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
     });
-
     if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`MCP HTTP ${response.status}: ${text}`);
+      throw new Error(`MCP HTTP ${response.status}: ${await response.text()}`);
     }
-
     const contentType = response.headers.get("content-type") || "";
-    let payload;
-    if (contentType.includes("text/event-stream")) {
-      payload = await this.#parseSse(response);
-    } else {
-      payload = await response.json();
-    }
-
+    const payload = contentType.includes("text/event-stream")
+      ? await this.#parseSse(response)
+      : await response.json();
     if (payload.error) {
       throw new Error(payload.error.message || "Unknown MCP error");
     }
@@ -45,20 +73,15 @@ class McpClient {
   }
 
   async #parseSse(response) {
-    const raw = await response.text();
-    const lines = raw.split(/\r?\n/);
+    const lines = (await response.text()).split(/\r?\n/);
     let lastData = null;
     for (const line of lines) {
       if (line.startsWith("data:")) {
         const chunk = line.slice(5).trim();
-        if (chunk) {
-          lastData = JSON.parse(chunk);
-        }
+        if (chunk) lastData = JSON.parse(chunk);
       }
     }
-    if (!lastData) {
-      throw new Error("Empty SSE response from MCP server");
-    }
+    if (!lastData) throw new Error("Empty SSE response from MCP server");
     return lastData;
   }
 
@@ -69,14 +92,9 @@ class McpClient {
 
   async callTool(name, args = {}) {
     const res = await this.request("tools/call", { name, arguments: args });
-    if (res.structuredContent !== undefined) {
-      return res.structuredContent;
-    }
+    if (res.structuredContent !== undefined) return res.structuredContent;
     const textPart = (res.content || []).find((c) => c.type === "text");
-    if (!textPart) {
-      return null;
-    }
-    return JSON.parse(textPart.text);
+    return textPart ? JSON.parse(textPart.text) : null;
   }
 }
 
@@ -91,8 +109,12 @@ const state = {
   activeProvider: null,
   activeFloorId: "all",
   selectedZoneId: null,
-  viewMode: localStorage.getItem(VIEW_STORAGE_KEY) || "floorplan",
+  activeTab: "rooms",
+  eventLevel: "standard",
+  viewMode: localStorage.getItem(VIEW_STORAGE_KEY) || "rooms",
+  lastFaviconState: null,
   pollTimer: null,
+  countdownTimer: null,
 };
 
 function esc(value) {
@@ -107,6 +129,10 @@ function norm(value) {
   return String(value ?? "").trim().toLowerCase();
 }
 
+function roomTemp(room) {
+  return room?.temperature_c ?? room?.avg_temperature_c ?? null;
+}
+
 function tempClass(tempC) {
   if (tempC === null || tempC === undefined) return "";
   if (tempC < 18) return "temp-cool";
@@ -116,43 +142,18 @@ function tempClass(tempC) {
 
 function tempTierStyle(tempC) {
   if (tempC === null || tempC === undefined) {
-    return {
-      zoneFill: null,
-      badgeFill: "#0f172a",
-      badgeStroke: "#475569",
-      textFill: "#94a3b8",
-    };
+    return { zoneFill: null, badgeFill: "#0f172a", badgeStroke: "#475569", textFill: "#94a3b8" };
   }
   if (tempC < 15) {
-    return {
-      zoneFill: "#163759",
-      badgeFill: "#0b192c",
-      badgeStroke: "#38bdf8",
-      textFill: "#7dd3fc",
-    };
+    return { zoneFill: "#163759", badgeFill: "#0b192c", badgeStroke: "#38bdf8", textFill: "#7dd3fc" };
   }
   if (tempC < 18) {
-    return {
-      zoneFill: "#1b2f48",
-      badgeFill: "#0d1a2b",
-      badgeStroke: "#60a5fa",
-      textFill: "#93c5fd",
-    };
+    return { zoneFill: "#1b2f48", badgeFill: "#0d1a2b", badgeStroke: "#60a5fa", textFill: "#93c5fd" };
   }
   if (tempC <= 22) {
-    return {
-      zoneFill: "#13392d",
-      badgeFill: "#09211a",
-      badgeStroke: "#34d399",
-      textFill: "#6ee7b7",
-    };
+    return { zoneFill: "#13392d", badgeFill: "#09211a", badgeStroke: "#34d399", textFill: "#6ee7b7" };
   }
-  return {
-    zoneFill: "#462419",
-    badgeFill: "#24110b",
-    badgeStroke: "#fb923c",
-    textFill: "#fdba74",
-  };
+  return { zoneFill: "#462419", badgeFill: "#24110b", badgeStroke: "#fb923c", textFill: "#fdba74" };
 }
 
 function deviceMeta(deviceType) {
@@ -170,35 +171,90 @@ function flattenDevices(snapshot) {
   return devices;
 }
 
-function matchZoneLiveData(zone, allDevices) {
-  const aliasSet = new Set([norm(zone.label), ...(zone.roomAliases || []).map(norm)]);
-  const idSet = new Set((zone.deviceIds || []).map(norm));
-
-  const matched = [];
-  const seen = new Set();
-  for (const dev of allDevices) {
-    const devId = norm(dev.id);
-    const devRoom = norm(dev.room);
-    if (idSet.has(devId) || aliasSet.has(devRoom)) {
-      if (!seen.has(devId)) {
-        seen.add(devId);
-        matched.push(dev);
-      }
-    }
+function computeFaviconState(snapshot) {
+  const rooms = snapshot?.rooms || [];
+  const integrations = snapshot?.integrations || [];
+  const notifications = snapshot?.notifications || [];
+  if (
+    notifications.length > 0 ||
+    rooms.some((r) => Boolean(r.alert)) ||
+    integrations.some((i) => i.status === "error")
+  ) {
+    return "alert";
   }
 
-  const temps = matched.map((d) => d.temperature_c).filter((t) => typeof t === "number");
-  const hums = matched.map((d) => d.humidity_pct).filter((h) => typeof h === "number");
-  const avgTemp = temps.length ? temps.reduce((a, b) => a + b, 0) / temps.length : null;
-  const avgHum = hums.length ? hums.reduce((a, b) => a + b, 0) / hums.length : null;
-  const onlineCount = matched.filter((d) => d.online).length;
+  const devices = flattenDevices(snapshot);
+  const isHeating = devices.some((d) => {
+    if (!d.online || !d.mode) return false;
+    const m = d.mode.toLowerCase();
+    if (m.endsWith(":heating")) return true;
+    if (d.device_type === "ac" && m === "heat") return true;
+    if (d.device_type === "heater" && m !== "off" && m !== "standby") return true;
+    return false;
+  });
+  if (isHeating) return "heating";
 
-  return {
-    devices: matched,
-    avgTemp: avgTemp !== null ? Number(avgTemp.toFixed(1)) : null,
-    avgHum: avgHum !== null ? Math.round(avgHum) : null,
-    onlineCount,
-  };
+  const isCooling = devices.some((d) => {
+    if (!d.online || d.device_type !== "ac" || !d.mode) return false;
+    const m = d.mode.toLowerCase();
+    return m === "cool" || m === "dry" || m.endsWith(":cooling");
+  });
+  if (isCooling) return "cooling";
+
+  return "idle";
+}
+
+function updateFavicon(snapshot) {
+  const nextState = computeFaviconState(snapshot);
+  if (state.lastFaviconState === nextState) return;
+  state.lastFaviconState = nextState;
+
+  let link = document.querySelector('link[rel="icon"]');
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "icon";
+    document.head.appendChild(link);
+  }
+  link.type = "image/svg+xml";
+  link.href = FAVICONS[nextState] || FAVICONS.idle;
+}
+
+function formatRemaining(expiresAtIso) {
+  if (!expiresAtIso) return null;
+  const ms = new Date(expiresAtIso).getTime() - Date.now();
+  if (ms <= 0) return null;
+  const totalSec = Math.ceil(ms / 1000);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function activeBoostFor(roomName) {
+  const boosts = state.snapshot?.active_boosts || {};
+  return boosts[roomName] || boosts.all || null;
+}
+
+function renderHeaderControls(snapshot) {
+  const season = snapshot.season_mode || "winter";
+  document.body.dataset.season = season;
+  document.getElementById("season-winter-btn").classList.toggle("active", season === "winter");
+  document.getElementById("season-summer-btn").classList.toggle("active", season === "summer");
+
+  const houseMode = snapshot.house_mode || "home";
+  document.querySelectorAll(".house-mode-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.houseMode === houseMode);
+  });
+
+  const allBoost = snapshot.active_boosts?.all;
+  const rem = allBoost ? formatRemaining(allBoost.expires_at) : null;
+  const boostAllBtn = document.getElementById("boost-all-btn");
+  boostAllBtn.classList.toggle("active", Boolean(rem));
+  boostAllBtn.textContent = rem ? `🚀 Boost All (${rem})` : "🚀 Boost All (1h)";
+
+  const notifCount = (snapshot.notifications || []).length;
+  const badge = document.getElementById("nav-notif-badge");
+  badge.hidden = notifCount === 0;
+  badge.textContent = String(notifCount);
 }
 
 function renderDeviceRows(devices, unit) {
@@ -217,6 +273,7 @@ function renderDeviceRows(devices, unit) {
       const details = [
         meta.label,
         d.provider,
+        d.sensor_role && d.sensor_role !== "reference" ? d.sensor_role : null,
         d.humidity_pct !== null && d.humidity_pct !== undefined ? `${d.humidity_pct.toFixed(0)}% RH` : null,
         d.mode ? `mode: ${d.mode}` : null,
         d.target_temp_c !== null && d.target_temp_c !== undefined
@@ -240,9 +297,7 @@ function renderDeviceRows(devices, unit) {
 }
 
 function renderStats(snapshot) {
-  const temps = snapshot.rooms
-    .map((r) => r.avg_temperature_c)
-    .filter((t) => typeof t === "number");
+  const temps = snapshot.rooms.map(roomTemp).filter((t) => typeof t === "number");
   const houseAvg = temps.length
     ? (temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(1)
     : "—";
@@ -310,18 +365,23 @@ function renderProviderFilters(integrations) {
   });
 }
 
-function renderRooms(rooms, unit) {
+function renderRooms(rooms, unit, notifications) {
   const grid = document.getElementById("rooms-grid");
   if (!rooms.length) {
     grid.innerHTML = `<div class="muted">No devices returned by active providers.</div>`;
     return;
   }
 
+  const notifRooms = new Set(
+    (notifications || []).map((n) => norm(n.room)).filter(Boolean)
+  );
+
   grid.innerHTML = rooms
     .map((room) => {
+      const currentTemp = roomTemp(room);
       const avgText =
-        room.avg_temperature_c !== null && room.avg_temperature_c !== undefined
-          ? `${room.avg_temperature_c.toFixed(1)}°${unit}`
+        currentTemp !== null && currentTemp !== undefined
+          ? `${currentTemp.toFixed(1)}°${unit}`
           : "—";
 
       const rangeText =
@@ -336,22 +396,148 @@ function renderRooms(rooms, unit) {
           ? `Humidity ${room.avg_humidity_pct.toFixed(0)}%`
           : null;
 
-      const metaParts = [rangeText, humText, `${room.online_count}/${room.device_count} online`]
+      const metaParts = [
+        room.zone_group ? `Zone: ${room.zone_group}` : null,
+        rangeText,
+        humText,
+        `${room.online_count}/${room.device_count} online`,
+      ]
         .filter(Boolean)
         .map((m) => `<span>${esc(m)}</span>`)
         .join("");
 
+      const hasAlert = Boolean(room.alert) || notifRooms.has(norm(room.room));
+      const boost = activeBoostFor(room.room);
+      const rem = boost ? formatRemaining(boost.expires_at) : null;
+      const alertBanner = room.alert ? `<div class="badge error">⚠️ ${esc(room.alert)}</div>` : "";
+
       return `
-        <article class="room-card" data-room-key="${esc(norm(room.room))}">
+        <article class="room-card ${hasAlert ? "has-alert" : ""}" data-room-key="${esc(norm(room.room))}">
           <div class="room-header">
-            <div class="room-name">${esc(room.room)}</div>
-            <div class="room-temp ${tempClass(room.avg_temperature_c)}">${esc(avgText)}</div>
+            <div class="room-title-wrap">
+              <div class="room-name">${hasAlert ? "⚠️ " : ""}${esc(room.room)}</div>
+            </div>
+            <div class="room-right">
+              <button
+                type="button"
+                class="boost-btn room-boost-btn ${rem ? "active" : ""}"
+                data-boost-room="${esc(room.room)}"
+                title="Toggle 1-hour boost"
+              >${rem ? `🚀 ${rem}` : "🚀 1h"}</button>
+              <div class="room-temp ${tempClass(currentTemp)}">${esc(avgText)}</div>
+            </div>
           </div>
+          ${alertBanner}
           <div class="room-meta">${metaParts}</div>
           <div class="device-list">${renderDeviceRows(room.devices, unit)}</div>
         </article>`;
     })
     .join("");
+
+  grid.querySelectorAll(".room-boost-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.boostRoom;
+      const active = Boolean(state.snapshot?.active_boosts?.[target]);
+      toggleBoost(target, active);
+    });
+  });
+}
+
+function renderNotifications(notifications) {
+  const list = document.getElementById("notifications-list");
+  document.getElementById("notif-summary").textContent = `${notifications.length} active`;
+  if (!notifications.length) {
+    list.innerHTML = `<div class="muted">No active conflicts, high-limit warnings, or offline critical sensors.</div>`;
+    return;
+  }
+  list.innerHTML = notifications
+    .map(
+      (n) => `
+      <div class="notif-card">
+        <div class="integration-top">
+          <strong>⚠️ ${esc(n.title)}</strong>
+          <span class="badge ${esc(n.severity)}">${esc(n.severity)}</span>
+        </div>
+        <div style="margin-top:6px">${esc(n.message)}</div>
+        <div class="muted" style="margin-top:4px">Recommended: ${esc(n.recommendation)}</div>
+      </div>`
+    )
+    .join("");
+}
+
+async function loadEvents() {
+  const res = await fetch(`/api/events?level=${encodeURIComponent(state.eventLevel)}&limit=100`);
+  if (!res.ok) throw new Error(`Events HTTP ${res.status}`);
+  const data = await res.json();
+  const list = document.getElementById("events-list");
+  if (!data.events.length) {
+    list.innerHTML = `<div class="muted">No events recorded for tier "${esc(state.eventLevel)}".</div>`;
+    return;
+  }
+  list.innerHTML = data.events
+    .map(
+      (e) => `
+      <div class="event-row">
+        <div>
+          <div><span class="badge ${e.level === "debug" ? "planned" : "connected"}">${esc(e.level)}</span> <strong>${esc(e.category)}</strong> — ${esc(e.message)}</div>
+          ${e.room ? `<div class="muted">Room: ${esc(e.room)}</div>` : ""}
+        </div>
+        <div class="muted">${esc(new Date(e.timestamp).toLocaleString())}</div>
+      </div>`
+    )
+    .join("");
+}
+
+function populateSettingsForm(snapshot) {
+  const form = document.getElementById("settings-form");
+  if (!form || !snapshot) return;
+  const sched = snapshot.schedule || {};
+  const targets = snapshot.default_targets || {};
+  for (const [key, val] of Object.entries({ ...sched, ...targets })) {
+    const input = form.elements.namedItem(key);
+    if (input && document.activeElement !== input) {
+      input.value = String(val);
+    }
+  }
+}
+
+function priorityTemperature(devices) {
+  for (const role of ["reference", "ac_intake", "trv_local", "auxiliary"]) {
+    const temps = devices
+      .filter((d) => d.online && d.sensor_role === role && typeof d.temperature_c === "number")
+      .map((d) => d.temperature_c);
+    if (temps.length) {
+      return Number((temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(1));
+    }
+  }
+  return null;
+}
+
+function matchZoneLiveData(zone, snapshot) {
+  const aliasSet = new Set([norm(zone.label), ...(zone.roomAliases || []).map(norm)]);
+  const idSet = new Set((zone.deviceIds || []).map(norm));
+  const matchedSummary = (snapshot?.rooms || []).find((r) => aliasSet.has(norm(r.room)));
+
+  const matched = [];
+  const seen = new Set();
+  for (const dev of flattenDevices(snapshot)) {
+    const devId = norm(dev.id);
+    const devRoom = norm(dev.room);
+    if (idSet.has(devId) || aliasSet.has(devRoom)) {
+      if (!seen.has(devId)) {
+        seen.add(devId);
+        matched.push(dev);
+      }
+    }
+  }
+
+  const summaryTemp = matchedSummary ? roomTemp(matchedSummary) : null;
+  const avgTemp = summaryTemp !== null ? summaryTemp : priorityTemperature(matched);
+  const hums = matched.map((d) => d.humidity_pct).filter((h) => typeof h === "number");
+  const avgHum = hums.length ? Math.round(hums.reduce((a, b) => a + b, 0) / hums.length) : null;
+  const onlineCount = matched.filter((d) => d.online).length;
+
+  return { devices: matched, avgTemp, avgHum, onlineCount, alert: matchedSummary?.alert || null };
 }
 
 function renderFloorFilters() {
@@ -386,9 +572,7 @@ function renderFloorFilters() {
 async function loadSvgMarkup(filename) {
   if (!state.svgCache.has(filename)) {
     const res = await fetch(`/floorplans/${filename}`);
-    if (!res.ok) {
-      throw new Error(`Failed to load ${filename}: HTTP ${res.status}`);
-    }
+    if (!res.ok) throw new Error(`Failed to load ${filename}: HTTP ${res.status}`);
     state.svgCache.set(filename, await res.text());
   }
   return state.svgCache.get(filename);
@@ -446,6 +630,7 @@ function updateRoomDrawer(plan, zone, live) {
     `<span>Temp: <strong class="${tempClass(live.avgTemp)}">${esc(tempText)}</strong></span>`,
     humText ? `<span>Humidity: ${esc(humText)}</span>` : null,
     `<span>${esc(live.onlineCount)}/${esc(live.devices.length)} online</span>`,
+    live.alert ? `<span class="badge error">⚠️ ${esc(live.alert)}</span>` : null,
   ]
     .filter(Boolean)
     .join("");
@@ -461,9 +646,7 @@ function selectZone(zoneId, plan, zone, live) {
     el.classList.remove("is-selected");
   });
   const poly = document.getElementById(zoneId);
-  if (poly) {
-    poly.classList.add("is-selected");
-  }
+  if (poly) poly.classList.add("is-selected");
   updateRoomDrawer(plan, zone, live);
 }
 
@@ -478,15 +661,10 @@ async function renderFloorPlans() {
       : state.manifest.plans.filter((p) => p.id === state.activeFloorId);
 
   grid.classList.toggle("single-floor", plans.length === 1);
-
-  const allDevices = flattenDevices(state.snapshot);
   const unit = state.snapshot.unit || "C";
 
   const cards = await Promise.all(
-    plans.map(async (plan) => {
-      const svgMarkup = await loadSvgMarkup(plan.svgLabeled);
-      return { plan, svgMarkup };
-    })
+    plans.map(async (plan) => ({ plan, svgMarkup: await loadSvgMarkup(plan.svgLabeled) }))
   );
 
   grid.innerHTML = cards
@@ -506,18 +684,14 @@ async function renderFloorPlans() {
   for (const { plan } of cards) {
     const cardEl = grid.querySelector(`[data-plan-id="${plan.id}"]`);
     for (const zone of plan.zones) {
-      const live = matchZoneLiveData(zone, allDevices);
+      const live = matchZoneLiveData(zone, state.snapshot);
       const tier = tempTierStyle(live.avgTemp);
-
       const zonePoly = cardEl.querySelector(`#${zone.zoneId}`);
       const sensorAnchor = cardEl.querySelector(`#${zone.sensorId}`);
 
       if (zonePoly) {
-        if (tier.zoneFill) {
-          zonePoly.style.fill = tier.zoneFill;
-        } else {
-          zonePoly.style.removeProperty("fill");
-        }
+        if (tier.zoneFill) zonePoly.style.fill = tier.zoneFill;
+        else zonePoly.style.removeProperty("fill");
         if (state.selectedZoneId === zone.zoneId) {
           zonePoly.classList.add("is-selected");
           selectedTarget = { plan, zone, live };
@@ -556,6 +730,19 @@ function setViewMode(mode) {
   }
 }
 
+function setActiveTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll(".nav-tab").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.tab === tab);
+  });
+  ["rooms", "notifications", "events", "settings"].forEach((id) => {
+    document.getElementById(`tab-${id}`).hidden = id !== tab;
+  });
+  if (tab === "events") {
+    loadEvents().catch((err) => console.error("Events load failed:", err));
+  }
+}
+
 function renderInspector() {
   document.getElementById("mcp-tools-count").textContent = `${state.tools.length} tool(s) loaded`;
   document.getElementById("mcp-inspector-body").innerHTML = state.tools
@@ -572,36 +759,68 @@ function renderInspector() {
 async function ensureManifest() {
   if (state.manifest) return state.manifest;
   const res = await fetch(MANIFEST_URL);
-  if (!res.ok) {
-    throw new Error(`Failed to load ${MANIFEST_URL}: HTTP ${res.status}`);
-  }
+  if (!res.ok) throw new Error(`Failed to load ${MANIFEST_URL}: HTTP ${res.status}`);
   state.manifest = await res.json();
   return state.manifest;
 }
 
+async function putSettings(patch) {
+  const res = await fetch("/api/settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  if (!res.ok) throw new Error(`Settings update failed: HTTP ${res.status}`);
+  await refreshReadings();
+}
+
+async function toggleBoost(target, currentlyActive) {
+  const res = await fetch("/api/boost", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      target,
+      action: currentlyActive ? "cancel" : "start",
+      duration_minutes: 60,
+      delta_c: 1.5,
+    }),
+  });
+  if (!res.ok) throw new Error(`Boost update failed: HTTP ${res.status}`);
+  await refreshReadings();
+}
+
 async function refreshReadings() {
-  const readingsTool = state.schema?.tools?.readings || "get_temperatures";
-  const args = state.activeProvider ? { provider: state.activeProvider } : {};
-  const snapshot = await mcp.callTool(readingsTool, args);
+  const qs = state.activeProvider ? `?provider=${encodeURIComponent(state.activeProvider)}` : "";
+  const res = await fetch(`/api/status${qs}`);
+  if (!res.ok) throw new Error(`Status HTTP ${res.status}`);
+  const snapshot = await res.json();
   state.snapshot = snapshot;
 
+  updateFavicon(snapshot);
+  renderHeaderControls(snapshot);
   renderStats(snapshot);
   renderIntegrations(snapshot.integrations || []);
   renderProviderFilters(snapshot.integrations || []);
-  renderRooms(snapshot.rooms || [], snapshot.unit || "C");
+  renderRooms(snapshot.rooms || [], snapshot.unit || "C", snapshot.notifications || []);
+  renderNotifications(snapshot.notifications || []);
+  populateSettingsForm(snapshot);
 
   if (state.viewMode === "floorplan") {
     await ensureManifest();
     await renderFloorPlans();
   }
+  if (state.activeTab === "events") {
+    await loadEvents();
+  }
 
   const updated = new Date(snapshot.fetched_at).toLocaleTimeString();
-  document.getElementById("last-updated").textContent = `Updated ${updated} via MCP`;
+  document.getElementById("last-updated").textContent = `Updated ${updated}`;
 }
 
 async function boot() {
   try {
     applyViewMode();
+    setActiveTab("rooms");
     const [tools, schema] = await Promise.all([
       mcp.listTools(),
       mcp.callTool("get_dashboard_schema", {}),
@@ -621,11 +840,82 @@ async function boot() {
     state.pollTimer = setInterval(() => {
       refreshReadings().catch((err) => console.error("Poll failed:", err));
     }, intervalMs);
+
+    if (state.countdownTimer) clearInterval(state.countdownTimer);
+    state.countdownTimer = setInterval(() => {
+      if (!state.snapshot) return;
+      if (Object.keys(state.snapshot.active_boosts || {}).length > 0) {
+        renderHeaderControls(state.snapshot);
+        renderRooms(
+          state.snapshot.rooms || [],
+          state.snapshot.unit || "C",
+          state.snapshot.notifications || []
+        );
+      }
+    }, 1000);
   } catch (err) {
-    document.getElementById("last-updated").textContent = `MCP error: ${err.message}`;
+    document.getElementById("last-updated").textContent = `Error: ${err.message}`;
     console.error(err);
   }
 }
+
+document.getElementById("season-winter-btn").addEventListener("click", () => {
+  putSettings({ season_mode: "winter" }).catch((err) => console.error(err));
+});
+document.getElementById("season-summer-btn").addEventListener("click", () => {
+  putSettings({ season_mode: "summer" }).catch((err) => console.error(err));
+});
+document.querySelectorAll(".house-mode-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    putSettings({ house_mode: btn.dataset.houseMode }).catch((err) => console.error(err));
+  });
+});
+document.getElementById("boost-all-btn").addEventListener("click", () => {
+  const active = Boolean(state.snapshot?.active_boosts?.all);
+  toggleBoost("all", active).catch((err) => console.error(err));
+});
+document.querySelectorAll(".nav-tab").forEach((btn) => {
+  btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
+});
+document.querySelectorAll("#event-level-filters button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.eventLevel = btn.dataset.level;
+    document.querySelectorAll("#event-level-filters button").forEach((b) => {
+      b.classList.toggle("active", b.dataset.level === state.eventLevel);
+    });
+    loadEvents().catch((err) => console.error(err));
+  });
+});
+document.getElementById("settings-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const statusEl = document.getElementById("settings-save-status");
+  try {
+    await putSettings({
+      schedule: {
+        home_start: String(fd.get("home_start")),
+        night_start: String(fd.get("night_start")),
+        offpeak_start: String(fd.get("offpeak_start")),
+        offpeak_end: String(fd.get("offpeak_end")),
+      },
+      default_targets: {
+        home_living_c: Number(fd.get("home_living_c")),
+        home_bedroom_c: Number(fd.get("home_bedroom_c")),
+        night_bedroom_c: Number(fd.get("night_bedroom_c")),
+        night_downstairs_c: Number(fd.get("night_downstairs_c")),
+        away_c: Number(fd.get("away_c")),
+        shed_office_c: Number(fd.get("shed_office_c")),
+        shed_high_limit_c: Number(fd.get("shed_high_limit_c")),
+      },
+    });
+    statusEl.textContent = "Saved.";
+    setTimeout(() => {
+      statusEl.textContent = "";
+    }, 3000);
+  } catch (err) {
+    statusEl.textContent = `Save failed: ${err.message}`;
+  }
+});
 
 document.getElementById("view-rooms-btn").addEventListener("click", () => setViewMode("rooms"));
 document.getElementById("view-floorplan-btn").addEventListener("click", () => setViewMode("floorplan"));
@@ -638,7 +928,7 @@ document.getElementById("drawer-close-btn").addEventListener("click", () => {
 });
 document.getElementById("refresh-btn").addEventListener("click", () => {
   refreshReadings().catch((err) => {
-    document.getElementById("last-updated").textContent = `MCP error: ${err.message}`;
+    document.getElementById("last-updated").textContent = `Error: ${err.message}`;
   });
 });
 

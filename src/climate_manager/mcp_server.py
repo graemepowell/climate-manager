@@ -1,4 +1,4 @@
-"""FastMCP server exposing climate discovery, readings, and dashboard schema tools."""
+"""FastMCP server exposing climate discovery, readings, dashboard schema, and control tools."""
 
 from __future__ import annotations
 
@@ -75,6 +75,30 @@ def create_mcp_server(
             ],
             available_providers=reg.list_ids(),
         )
+
+    @mcp.tool()
+    async def set_target_temp(device_id: str, provider: str, target_c: float) -> bool:
+        """Set a target temperature on a device via its provider."""
+        provider_instance = reg.get(provider)
+        if provider_instance is None:
+            return False
+        return await provider_instance.set_target_temp(device_id, target_c)
+
+    @mcp.tool()
+    async def set_mode(device_id: str, provider: str, mode: str) -> bool:
+        """Set the operating mode on a device via its provider."""
+        provider_instance = reg.get(provider)
+        if provider_instance is None:
+            return False
+        return await provider_instance.set_mode(device_id, mode)
+
+    @mcp.tool()
+    async def toggle_power(device_id: str, provider: str, on: bool) -> bool:
+        """Turn a device on or off via its provider."""
+        provider_instance = reg.get(provider)
+        if provider_instance is None:
+            return False
+        return await provider_instance.toggle_power(device_id, on)
 
     return mcp
 

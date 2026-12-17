@@ -61,6 +61,14 @@ def _infer_device_type(category: str | None, name: str) -> DeviceType:
     return "unknown"
 
 
+def _default_tuya_role(dev_type: DeviceType) -> str:
+    return {
+        "trv": "trv_local",
+        "ac": "ac_intake",
+        "heater": "trv_local",
+    }.get(dev_type, "reference")
+
+
 def _infer_room(device_id: str, name: str, room_map: dict[str, str], raw_room: str | None) -> str:
     if device_id in room_map:
         return room_map[device_id]
@@ -148,6 +156,7 @@ class TuyaProvider(ClimateProvider):
     provider_id = "tuya"
     display_name = "Tuya / Smart Life"
     supported_capabilities = ["discover", "read_temperature", "read_humidity"]
+    poll_ttl_seconds = 30.0
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
@@ -303,6 +312,7 @@ class TuyaProvider(ClimateProvider):
                     room=room,
                     provider=self.provider_id,
                     device_type=dev_type,
+                    sensor_role=_default_tuya_role(dev_type),  # type: ignore[arg-type]
                     online=online,
                     temperature_c=parsed["temperature_c"],
                     humidity_pct=parsed["humidity_pct"],
@@ -336,6 +346,7 @@ class TuyaProvider(ClimateProvider):
                     room=_infer_room(dev_id, name, room_map, dev.get("room")),
                     provider=self.provider_id,
                     device_type=_infer_device_type(category, name),
+                    sensor_role=_default_tuya_role(_infer_device_type(category, name)),  # type: ignore[arg-type]
                     online=bool(dev.get("online", True)),
                     capabilities=["read_temperature"],
                     source_model=str(dev.get("product_name", "") or category),
@@ -349,3 +360,51 @@ class TuyaProvider(ClimateProvider):
         if self._settings.tuya_api_key.strip():
             return await asyncio.to_thread(self._fetch_cloud_readings_sync)
         return await self.discover_devices()
+
+    async def set_target_temp(self, device_id: str, target_c: float) -> bool:
+        """Set Tuya device target temperature via Tinytuya Cloud API."""
+        if not self.is_configured() or not self._settings.tuya_api_key.strip():
+            return False
+        try:
+            cloud = self._cloud_client()
+            await asyncio.to_thread(
+                cloud.set_status,
+                device_id,
+                [{"code": "temp_set", "value": int(target_c * 10)}],
+            )
+            self.invalidate_cache()
+            return True
+        except Exception:  # noqa: BLE001
+            return False
+
+    async def set_mode(self, device_id: str, mode: str) -> bool:
+        """Set Tuya device mode via Tinytuya Cloud API."""
+        if not self.is_configured() or not self._settings.tuya_api_key.strip():
+            return False
+        try:
+            cloud = self._cloud_client()
+            await asyncio.to_thread(
+                cloud.set_status,
+                device_id,
+                [{"code": "mode", "value": mode}],
+            )
+            self.invalidate_cache()
+            return True
+        except Exception:  # noqa: BLE001
+            return False
+
+    async def toggle_power(self, device_id: str, on: bool) -> bool:
+        """Turn a Tuya device on or off via Tinytuya Cloud API."""
+        if not self.is_configured() or not self._settings.tuya_api_key.strip():
+            return False
+        try:
+            cloud = self._cloud_client()
+            await asyncio.to_thread(
+                cloud.set_status,
+                device_id,
+                [{"code": "switch", "value": on}],
+            )
+            self.invalidate_cache()
+            return True
+        except Exception:  # noqa: BLE001
+            return False

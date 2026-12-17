@@ -78,3 +78,7 @@ uv run pytest -v
 ```bash
 docker compose up --build -d
 ```
+
+## Backlog
+
+- Dynamic favicon updating automatically based on active heating status across zones (e.g., flame/warm accent when any TRV or heater is actively heating).

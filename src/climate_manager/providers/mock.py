@@ -186,6 +186,7 @@ class MockProvider(ClimateProvider):
                 room=str(item["room"]),
                 provider=self.provider_id,
                 device_type=item["device_type"],  # type: ignore[arg-type]
+                sensor_role=_default_mock_role(str(item["device_type"])),
                 online=True,
                 capabilities=list(item.get("capabilities", [])),  # type: ignore[arg-type]
                 source_model=str(item.get("source_model", "")),
@@ -197,8 +198,29 @@ class MockProvider(ClimateProvider):
         return [
             ClimateDevice(
                 provider=self.provider_id,
+                sensor_role=_default_mock_role(str(item["device_type"])),
                 online=True,
                 **item,  # type: ignore[arg-type]
             )
             for item in _MOCK_DEVICES
         ]
+
+    async def set_target_temp(self, device_id: str, target_c: float) -> bool:
+        """Mock: accept target temp set for any device."""
+        return True
+
+    async def set_mode(self, device_id: str, mode: str) -> bool:
+        """Mock: accept mode set for any device."""
+        return True
+
+    async def toggle_power(self, device_id: str, on: bool) -> bool:
+        """Mock: accept power toggle for any device."""
+        return True
+
+
+def _default_mock_role(device_type: str) -> str:
+    return {
+        "trv": "trv_local",
+        "ac": "ac_intake",
+        "heater": "auxiliary",
+    }.get(device_type, "reference")

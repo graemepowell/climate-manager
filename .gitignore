@@ -11,8 +11,14 @@ build/
 
 # Local secrets & device maps
 .env
+.env.*
+!.env.example
 *.local.env
+data/
 devices.json
+tinytuya.json
+client_secret*.json
+*token*.json
 snapshot.json
 tuya-raw.json
 

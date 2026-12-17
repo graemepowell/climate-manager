@@ -4,73 +4,156 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Climate Manager — MCP Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body>
+<body data-season="winter">
   <div class="shell">
     <header class="topbar">
       <div>
-        <div class="eyebrow">MCP-Driven Home Telemetry</div>
+        <div class="eyebrow">Bradley Rd · MCP Home Climate</div>
         <h1 id="app-title">Climate Manager</h1>
       </div>
-      <div class="topbar-actions">
-        <div class="view-toggle" role="group" aria-label="View mode">
-          <button id="view-rooms-btn" class="toggle-btn" type="button">Rooms Grid</button>
-          <button id="view-floorplan-btn" class="toggle-btn" type="button">Floor Plan</button>
+
+      <div class="header-controls">
+        <div class="control-group" role="group" aria-label="Season mode">
+          <button id="season-winter-btn" class="mode-btn" type="button" data-season="winter">🔥 Winter (Heating)</button>
+          <button id="season-summer-btn" class="mode-btn" type="button" data-season="summer">❄️ Summer (Cooling)</button>
         </div>
-        <span id="last-updated" class="muted">Connecting to /mcp…</span>
+
+        <div class="control-group" role="group" aria-label="House mode">
+          <button class="mode-btn house-mode-btn" type="button" data-house-mode="home">Home</button>
+          <button class="mode-btn house-mode-btn" type="button" data-house-mode="night">Night</button>
+          <button class="mode-btn house-mode-btn" type="button" data-house-mode="away">Away</button>
+        </div>
+
+        <button id="boost-all-btn" class="boost-btn" type="button">🚀 Boost All (1h)</button>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="last-updated" class="muted">Connecting…</span>
         <button id="refresh-btn" class="btn" type="button">Refresh</button>
       </div>
     </header>
 
+    <nav class="nav-tabs" aria-label="Main navigation">
+      <button class="nav-tab active" type="button" data-tab="rooms">Rooms</button>
+      <button class="nav-tab" type="button" data-tab="notifications">
+        Notifications <span id="nav-notif-badge" class="count-badge" hidden>0</span>
+      </button>
+      <button class="nav-tab" type="button" data-tab="events">Event Log</button>
+      <button class="nav-tab" type="button" data-tab="settings">Settings</button>
+    </nav>
+
     <section id="stats-bar" class="stats-bar"></section>
 
-    <section class="panel">
-      <div class="panel-header">
-        <h2>Integrations</h2>
-        <div id="provider-filters" class="filter-pills"></div>
-      </div>
-      <div id="integrations-list" class="integrations-grid"></div>
-    </section>
-
-    <section id="rooms-panel" class="panel">
-      <div class="panel-header">
-        <h2>Rooms</h2>
-        <span class="muted">Grouped from <code>get_temperatures</code></span>
-      </div>
-      <div id="rooms-grid" class="rooms-grid"></div>
-    </section>
-
-    <section id="floorplan-panel" class="panel" hidden>
-      <div class="panel-header">
-        <div class="floorplan-title-row">
-          <h2>Floor Plan</h2>
-          <div class="temp-legend" aria-label="Temperature scale">
-            <span class="legend-item"><span class="legend-dot cold"></span>&lt;15°C</span>
-            <span class="legend-item"><span class="legend-dot cool"></span>15–18°C</span>
-            <span class="legend-item"><span class="legend-dot comfort"></span>18–22°C</span>
-            <span class="legend-item"><span class="legend-dot warm"></span>&gt;22°C</span>
-            <span class="legend-item"><span class="legend-dot none"></span>No sensor</span>
-          </div>
-        </div>
-        <div id="floorplan-controls" class="floorplan-controls">
-          <div id="floor-filters" class="filter-pills"></div>
-        </div>
-      </div>
-      <div class="floorplan-layout">
-        <div id="floorplan-grid" class="floorplan-grid"></div>
-        <aside id="room-drawer" class="room-drawer" hidden>
-          <div class="drawer-header">
-            <div>
-              <div id="drawer-floor" class="eyebrow"></div>
-              <h3 id="drawer-title">Select a room</h3>
+    <div id="tab-rooms" class="tab-view">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Integrations</h2>
+          <div class="topbar-actions">
+            <div id="provider-filters" class="filter-pills"></div>
+            <div class="view-toggle" role="group" aria-label="Room display mode">
+              <button id="view-rooms-btn" class="toggle-btn" type="button">Rooms Grid</button>
+              <button id="view-floorplan-btn" class="toggle-btn" type="button">Floor Plan</button>
             </div>
-            <button id="drawer-close-btn" class="icon-btn" type="button" aria-label="Close room details">✕</button>
           </div>
-          <div id="drawer-summary" class="room-meta"></div>
-          <div id="drawer-devices" class="device-list"></div>
-        </aside>
+        </div>
+        <div id="integrations-list" class="integrations-grid"></div>
+      </section>
+
+      <section id="rooms-panel" class="panel">
+        <div class="panel-header">
+          <h2>Rooms</h2>
+          <span class="muted">Priority-weighted live room readings</span>
+        </div>
+        <div id="rooms-grid" class="rooms-grid"></div>
+      </section>
+
+      <section id="floorplan-panel" class="panel" hidden>
+        <div class="panel-header">
+          <div class="floorplan-title-row">
+            <h2>Floor Plan</h2>
+            <div class="temp-legend" aria-label="Temperature scale">
+              <span class="legend-item"><span class="legend-dot cold"></span>&lt;15°C</span>
+              <span class="legend-item"><span class="legend-dot cool"></span>15–18°C</span>
+              <span class="legend-item"><span class="legend-dot comfort"></span>18–22°C</span>
+              <span class="legend-item"><span class="legend-dot warm"></span>&gt;22°C</span>
+              <span class="legend-item"><span class="legend-dot none"></span>No sensor</span>
+            </div>
+          </div>
+          <div id="floorplan-controls" class="floorplan-controls">
+            <div id="floor-filters" class="filter-pills"></div>
+          </div>
+        </div>
+        <div class="floorplan-layout">
+          <div id="floorplan-grid" class="floorplan-grid"></div>
+          <aside id="room-drawer" class="room-drawer" hidden>
+            <div class="drawer-header">
+              <div>
+                <div id="drawer-floor" class="eyebrow"></div>
+                <h3 id="drawer-title">Select a room</h3>
+              </div>
+              <button id="drawer-close-btn" class="icon-btn" type="button" aria-label="Close room details">✕</button>
+            </div>
+            <div id="drawer-summary" class="room-meta"></div>
+            <div id="drawer-devices" class="device-list"></div>
+          </aside>
+        </div>
+      </section>
+    </div>
+
+    <section id="tab-notifications" class="panel tab-view" hidden>
+      <div class="panel-header">
+        <h2>Active Notifications &amp; Conflicts</h2>
+        <span id="notif-summary" class="muted"></span>
       </div>
+      <div id="notifications-list" class="notifications-list"></div>
+    </section>
+
+    <section id="tab-events" class="panel tab-view" hidden>
+      <div class="panel-header">
+        <h2>Event Log</h2>
+        <div id="event-level-filters" class="filter-pills">
+          <button class="pill active" type="button" data-level="standard">Standard</button>
+          <button class="pill" type="button" data-level="detailed">Detailed</button>
+          <button class="pill" type="button" data-level="debug">Debug</button>
+        </div>
+      </div>
+      <div id="events-list" class="events-list"></div>
+    </section>
+
+    <section id="tab-settings" class="panel tab-view" hidden>
+      <div class="panel-header">
+        <h2>Schedule &amp; Target Settings</h2>
+        <span id="settings-save-status" class="muted"></span>
+      </div>
+      <form id="settings-form" class="settings-form">
+        <div class="settings-section">
+          <h3>Daily &amp; Tariff Schedule</h3>
+          <div class="form-grid">
+            <label>Home Start <input type="time" name="home_start" required /></label>
+            <label>Night Start <input type="time" name="night_start" required /></label>
+            <label>Off-Peak Start <input type="time" name="offpeak_start" required /></label>
+            <label>Off-Peak End <input type="time" name="offpeak_end" required /></label>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h3>Default Temperature Targets (°C)</h3>
+          <div class="form-grid">
+            <label>Home Living <input type="number" step="0.5" min="5" max="30" name="home_living_c" required /></label>
+            <label>Home Bedrooms <input type="number" step="0.5" min="5" max="30" name="home_bedroom_c" required /></label>
+            <label>Night Bedrooms <input type="number" step="0.5" min="5" max="30" name="night_bedroom_c" required /></label>
+            <label>Night Downstairs <input type="number" step="0.5" min="5" max="30" name="night_downstairs_c" required /></label>
+            <label>Away Target <input type="number" step="0.5" min="5" max="30" name="away_c" required /></label>
+            <label>Shed Office Target <input type="number" step="0.5" min="5" max="30" name="shed_office_c" required /></label>
+            <label>Shed High Limit <input type="number" step="0.5" min="10" max="35" name="shed_high_limit_c" required /></label>
+          </div>
+        </div>
+        <div class="settings-actions">
+          <button class="btn" type="submit">Save Settings</button>
+        </div>
+      </form>
     </section>
 
     <details class="panel inspector">

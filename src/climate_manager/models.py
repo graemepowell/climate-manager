@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 DeviceType = Literal["sensor", "trv", "ac", "thermostat", "heater", "unknown"]
+SensorRole = Literal["reference", "ac_intake", "trv_local", "auxiliary"]
 IntegrationState = Literal["connected", "unconfigured", "error", "planned"]
 
 
@@ -31,6 +32,7 @@ class ClimateDevice(BaseModel):
     room: str = "Unassigned"
     provider: str
     device_type: DeviceType = "unknown"
+    sensor_role: SensorRole = "reference"
     online: bool = True
     temperature_c: float | None = None
     humidity_pct: float | None = None
@@ -46,14 +48,19 @@ class RoomSummary(BaseModel):
     """Aggregated live climate state for a single room."""
 
     room: str
+    zone: str | None = None
+    zone_group: str | None = None
+    temperature_c: float | None = None
     avg_temperature_c: float | None = None
     min_temperature_c: float | None = None
     max_temperature_c: float | None = None
     avg_humidity_pct: float | None = None
     device_count: int = 0
     online_count: int = 0
+    alert: str | None = None
     providers: list[str] = Field(default_factory=list)
     devices: list[ClimateDevice] = Field(default_factory=list)
+    occupied: bool = True
 
 
 class ClimateSnapshot(BaseModel):
@@ -65,6 +72,7 @@ class ClimateSnapshot(BaseModel):
     total_devices: int = 0
     rooms: list[RoomSummary] = Field(default_factory=list)
     integrations: list[IntegrationStatus] = Field(default_factory=list)
+    zone_averages: dict[str, float | None] = Field(default_factory=dict)
 
 
 class DeviceTypeMeta(BaseModel):
@@ -85,3 +93,20 @@ class DashboardSchema(BaseModel):
     tools: dict[str, str] = Field(default_factory=dict)
     device_types: list[DeviceTypeMeta] = Field(default_factory=list)
     available_providers: list[str] = Field(default_factory=list)
+
+
+class RoomConfig(BaseModel):
+    """Editable per-room metadata driving control behaviour."""
+
+    zone: str = "Downstairs"
+    occupied: bool = True
+    can_trigger_boiler_assist: bool = True
+    coupled_reference_room: str | None = None
+    coupled_ac_room: str | None = None
+
+
+class NotificationTimestamp(BaseModel):
+    """First/last-seen timestamps for an active notification."""
+
+    first_seen: str
+    last_seen: str

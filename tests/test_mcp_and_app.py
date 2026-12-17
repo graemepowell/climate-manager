@@ -100,4 +100,56 @@ async def test_mcp_tools_list_and_call() -> None:
             payload = result.get("structuredContent") or json.loads(result["content"][0]["text"])
             assert payload["total_rooms"] == 1
             assert payload["rooms"][0]["room"] == "Office"
+            assert payload["rooms"][0]["temperature_c"] == 20.4
             assert payload["total_devices"] == 2
+
+
+@pytest.mark.anyio
+async def test_debug_endpoint_returns_formatted_diagnostics(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import base64
+
+    buf = bytearray(45)
+    buf[18] = 0
+    buf[21 + 2] = 1 | 16
+    buf[21 + 4] = 40
+    buf[21 + 19] = 0x80
+    buf[21 + 20] = 32
+    buf[21 + 21] = 139  # 19.7C
+    b64_stat = base64.b64encode(bytes(buf)).decode("ascii")
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={"result": 0, "contents": {"airconId": "ac-9999", "airconStat": b64_stat}},
+        )
+
+    transport = httpx.MockTransport(handler)
+    real_async_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        "climate_manager.providers.smart_m_air.httpx.AsyncClient",
+        lambda **kwargs: real_async_client(**{"transport": transport, **kwargs}),
+    )
+
+    settings = Settings(
+        _env_file=None,
+        climate_providers="mock,smart_m_air",
+        smart_m_air_ips="192.168.1.21",
+    )
+    app = create_app(settings=settings)
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://127.0.0.1:8000",
+        ) as client:
+            resp = await client.get("/debug")
+            assert resp.status_code == 200
+            assert "\n  " in resp.text
+            data = resp.json()
+            assert data["active_providers"] == ["mock", "smart_m_air"]
+            assert data["provider_health"]["mock"]["status"] == "ok"
+            assert data["provider_health"]["smart_m_air"]["status"] == "ok"
+            assert len(data["unassigned_devices"]) == 1
+            assert data["unassigned_devices"][0]["id"] == "ac-9999"
+            assert any(r["room"] == "Unassigned" for r in data["rooms"])
