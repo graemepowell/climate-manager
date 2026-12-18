@@ -42,6 +42,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Conflict detection**: cross-room zone conflict detection (`living_space`, `loft_ducted_ac`) using zone-device grouping rather than per-room only
 - **Import organization**: fixed unused imports, line-length violations, and sorted import blocks across `app.py`, `policy.py`, `state.py`, `ewelink.py`
 
+## [0.2.0] - 2026-12-18
+
+### Added
+- **Room-level `occupied` flag** and `Home`/`Away`/`Night` target temperatures (`target_home_c`, `target_away_c`, `target_night_c`) in `data/state.json` per-room `RoomConfig`, backward compatible when loading existing state files lacking the new fields
+- **`GET /api/rooms`** endpoint returning all room configs keyed by room name
+- **`PATCH /api/rooms/{room_name}/config`** endpoint accepting partial updates of `occupied`, `target_home_c`, `target_away_c`, `target_night_c` with server-side `5.0`–`30.0` °C validation and clamping
+- **Inline Room Controls** inside the existing Dashboard room detail panel (Occupied toggle + Home/Away/Night numeric inputs, step 0.5, min 5, max 30) placed between the summary line and device list
+- **Room Occupancy & Targets table** in Settings showing one row per room (sorted alphabetically) with inline auto-save on change
+- **Tests** covering room config persistence, `PATCH` endpoint partial updates, temperature bounds clamping, and empty-patch rejection
+
+### Changed
+- **Dashboard version** bumped to `0.2.0` via `pyproject.toml` and `__init__.py`
+
+### Fixed
+- **`_room_config_dict`** in `state.py` now correctly unmarshals `RoomConfig` Pydantic models to dicts before merging with defaults
+
 ## [Unreleased]
 
 - Initial release preparation (this changelog entry)

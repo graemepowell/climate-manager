@@ -54,6 +54,15 @@ class SettingsUpdateRequest(BaseModel):
     default_targets: dict[str, float] | None = None
 
 
+class RoomConfigPatchRequest(BaseModel):
+    """Partial update payload for PATCH /api/rooms/{room_name}/config."""
+
+    occupied: bool | None = None
+    target_home_c: float | None = None
+    target_away_c: float | None = None
+    target_night_c: float | None = None
+
+
 class BoostRequest(BaseModel):
     """Request payload for POST /api/boost."""
 
@@ -351,6 +360,41 @@ def create_app(
         live = await _collect_live_state()
         notes = [n.model_dump(mode="json") for n in live["notifications"]]
         return {"count": len(notes), "notifications": notes}
+
+    @app.get("/api/rooms")
+    async def get_api_rooms() -> dict[str, Any]:
+        """Return all room configs keyed by room name."""
+        st = store.get_state()
+        configs: dict[str, Any] = {}
+        for room_name in st.room_config:
+            rc = st.room_config[room_name]
+            configs[room_name] = rc.model_dump(mode="json")
+        return {"rooms": configs}
+
+    @app.patch("/api/rooms/{room_name}/config")
+    async def patch_api_room_config(
+        room_name: str, payload: RoomConfigPatchRequest
+    ) -> Any:
+        """Partially update a room's config (occupied, target temps)."""
+        updates = payload.model_dump(exclude_none=True)
+        if not updates:
+            return JSONResponse(
+                status_code=400, content={"error": "No fields to update"}
+            )
+        try:
+            rc = store.update_room_config(room_name, updates)
+        except ValueError as exc:
+            return JSONResponse(status_code=400, content={"error": str(exc)})
+        events.log(
+            "standard",
+            "room_config",
+            f"Room config updated for {room_name}: {updates}.",
+            room=room_name,
+        )
+        return {
+            "room": room_name,
+            "config": rc.model_dump(mode="json"),
+        }
 
     @app.get("/api/status")
     async def get_api_status(provider: str | None = None) -> dict[str, Any]:

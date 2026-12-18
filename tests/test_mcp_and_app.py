@@ -153,3 +153,126 @@ async def test_debug_endpoint_returns_formatted_diagnostics(
             assert len(data["unassigned_devices"]) == 1
             assert data["unassigned_devices"][0]["id"] == "ac-9999"
             assert any(r["room"] == "Unassigned" for r in data["rooms"])
+
+
+@pytest.mark.anyio
+async def test_get_api_rooms_returns_room_configs() -> None:
+    app = create_app(settings=Settings(_env_file=None, climate_providers="mock"))
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://127.0.0.1:8000"
+        ) as client:
+            # Trigger room discovery via /api/status so room_configs get populated
+            await client.get("/api/status")
+            resp = await client.get("/api/rooms")
+            assert resp.status_code == 200
+            data = resp.json()
+            assert "rooms" in data
+            assert len(data["rooms"]) > 0
+            # Each room should have config with defaults
+            for _room_name, config in data["rooms"].items():
+                assert "occupied" in config
+                assert "target_home_c" in config
+                assert "target_away_c" in config
+                assert "target_night_c" in config
+                assert isinstance(config["occupied"], bool)
+                assert isinstance(config["target_home_c"], (int, float))
+                assert isinstance(config["target_away_c"], (int, float))
+                assert isinstance(config["target_night_c"], (int, float))
+
+
+@pytest.mark.anyio
+async def test_patch_api_room_config_partial_update() -> None:
+    app = create_app(settings=Settings(_env_file=None, climate_providers="mock"))
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://127.0.0.1:8000"
+        ) as client:
+            # Trigger room discovery via /api/status so room_configs get populated
+            await client.get("/api/status")
+            # First get rooms to find a room name
+            rooms_resp = await client.get("/api/rooms")
+            rooms = rooms_resp.json()["rooms"]
+            assert len(rooms) > 0
+            room_name = list(rooms.keys())[0]
+
+            # Patch only occupied
+            patch_resp = await client.patch(
+                f"/api/rooms/{room_name}/config",
+                json={"occupied": False},
+            )
+            assert patch_resp.status_code == 200
+            patch_data = patch_resp.json()
+            assert patch_data["room"] == room_name
+            assert patch_data["config"]["occupied"] is False
+
+            # Verify via GET
+            get_resp = await client.get("/api/rooms")
+            updated = get_resp.json()["rooms"][room_name]
+            assert updated["occupied"] is False
+
+            # Patch only target temps
+            patch_resp2 = await client.patch(
+                f"/api/rooms/{room_name}/config",
+                json={"target_home_c": 22.5, "target_away_c": 14.0, "target_night_c": 17.0},
+            )
+            assert patch_resp2.status_code == 200
+            patch_data2 = patch_resp2.json()
+            assert patch_data2["config"]["target_home_c"] == 22.5
+            assert patch_data2["config"]["target_away_c"] == 14.0
+            assert patch_data2["config"]["target_night_c"] == 17.0
+
+
+@pytest.mark.anyio
+async def test_patch_api_room_config_validation_bounds() -> None:
+    app = create_app(settings=Settings(_env_file=None, climate_providers="mock"))
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://127.0.0.1:8000"
+        ) as client:
+            await client.get("/api/status")
+            rooms_resp = await client.get("/api/rooms")
+            room_name = list(rooms_resp.json()["rooms"].keys())[0]
+
+            # Below 5.0 should be clamped to 5.0
+            resp = await client.patch(
+                f"/api/rooms/{room_name}/config",
+                json={"target_home_c": 1.0},
+            )
+            assert resp.status_code == 200
+            assert resp.json()["config"]["target_home_c"] == 5.0
+
+            # Above 30.0 should be clamped to 30.0
+            resp = await client.patch(
+                f"/api/rooms/{room_name}/config",
+                json={"target_away_c": 35.0},
+            )
+            assert resp.status_code == 200
+            assert resp.json()["config"]["target_away_c"] == 30.0
+
+            # Empty patch should return 400
+            resp = await client.patch(
+                f"/api/rooms/{room_name}/config",
+                json={},
+            )
+            assert resp.status_code == 400
+
+
+@pytest.mark.anyio
+async def test_patch_api_room_config_nonexistent_room() -> None:
+    app = create_app(settings=Settings(_env_file=None, climate_providers="mock"))
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://127.0.0.1:8000"
+        ) as client:
+            # Auto-populates config for nonexistent room
+            resp = await client.patch(
+                "/api/rooms/Nonexistent Room/config",
+                json={"occupied": True},
+            )
+            assert resp.status_code == 200
+            assert resp.json()["config"]["occupied"] is True

@@ -104,6 +104,7 @@ const state = {
   schema: null,
   tools: [],
   snapshot: null,
+  roomConfigs: null,
   manifest: null,
   svgCache: new Map(),
   activeProvider: null,
@@ -115,6 +116,7 @@ const state = {
   lastFaviconState: null,
   pollTimer: null,
   countdownTimer: null,
+  editingRoomKey: null,
 };
 
 function esc(value) {
@@ -636,6 +638,56 @@ function updateRoomDrawer(plan, zone, live) {
     .join("");
   document.getElementById("drawer-devices").innerHTML = renderDeviceRows(live.devices, unit);
 
+  // Room Controls section (between summary and device list)
+  const controlsEl = document.getElementById("drawer-room-controls");
+  const roomKey = norm(zone.label);
+  const config = state.roomConfigs && state.roomConfigs[roomKey]
+    ? state.roomConfigs[roomKey]
+    : { occupied: true, target_home_c: 20, target_away_c: 16, target_night_c: 18 };
+  if (config) {
+    controlsEl.hidden = false;
+    controlsEl.innerHTML = `
+      <div class="room-control-group">
+        <label class="room-control-label">Occupied</label>
+        <input type="checkbox" ${config.occupied ? "checked" : ""} data-room-key="${esc(roomKey)}" class="drawer-occupied-chbx">
+      </div>
+      <div class="room-control-group">
+        <label class="room-control-label">Home (°C)</label>
+        <input type="number" step="0.5" min="5" max="30" value="${config.target_home_c || 20}" data-room-key="${esc(roomKey)}" class="drawer-home-input">
+      </div>
+      <div class="room-control-group">
+        <label class="room-control-label">Away (°C)</label>
+        <input type="number" step="0.5" min="5" max="30" value="${config.target_away_c || 16}" data-room-key="${esc(roomKey)}" class="drawer-away-input">
+      </div>
+      <div class="room-control-group">
+        <label class="room-control-label">Night (°C)</label>
+        <input type="number" step="0.5" min="5" max="30" value="${config.target_night_c || 18}" data-room-key="${esc(roomKey)}" class="drawer-night-input">
+      </div>
+    `;
+    const occupiedInput = controlsEl.querySelector(".drawer-occupied-chbx");
+    const homeInput = controlsEl.querySelector(".drawer-home-input");
+    const awayInput = controlsEl.querySelector(".drawer-away-input");
+    const nightInput = controlsEl.querySelector(".drawer-night-input");
+    const onChange = async () => {
+      const patch = {};
+      if (occupiedInput) patch.occupied = occupiedInput.checked;
+      if (homeInput) patch.target_home_c = parseFloat(homeInput.value) || 20;
+      if (awayInput) patch.target_away_c = parseFloat(awayInput.value) || 16;
+      if (nightInput) patch.target_night_c = parseFloat(nightInput.value) || 18;
+      try {
+        await patchRoomConfig(roomKey, patch);
+      } catch (err) {
+        console.error("Drawer room config save failed:", err);
+      }
+    };
+    occupiedInput?.addEventListener("change", onChange);
+    homeInput?.addEventListener("change", onChange);
+    awayInput?.addEventListener("change", onChange);
+    nightInput?.addEventListener("change", onChange);
+  } else {
+    controlsEl.hidden = true;
+  }
+
   drawer.hidden = false;
   layout.classList.add("has-drawer");
 }
@@ -735,7 +787,7 @@ function setActiveTab(tab) {
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === tab);
   });
-  ["rooms", "notifications", "events", "settings"].forEach((id) => {
+  ["rooms", "notifications", "events", "settings", "room-config"].forEach((id) => {
     document.getElementById(`tab-${id}`).hidden = id !== tab;
   });
   if (tab === "events") {
@@ -774,6 +826,41 @@ async function putSettings(patch) {
   await refreshReadings();
 }
 
+async function fetchRoomConfigs() {
+  const res = await fetch("/api/rooms");
+  if (!res.ok) throw new Error(`Room configs fetch failed: HTTP ${res.status}`);
+  const data = await res.json();
+  state.roomConfigs = data.rooms || {};
+  return state.roomConfigs;
+}
+
+async function patchRoomConfig(roomKey, patch) {
+  const roomName = roomKey.replace(/-/g, " ");
+  const res = await fetch(`/api/rooms/${encodeURIComponent(roomName)}/config`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error || `Room config update failed: HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  await fetchRoomConfigs();
+  return data;
+}
+
+function showRoomConfigStatus(message) {
+  const el = document.getElementById("room-config-status");
+  if (el) el.textContent = message;
+  const statusEl = document.getElementById("room-config-save-status");
+  if (statusEl) statusEl.textContent = message;
+  setTimeout(() => {
+    if (el) el.textContent = "";
+    if (statusEl) statusEl.textContent = "";
+  }, 3000);
+}
+
 async function toggleBoost(target, currentlyActive) {
   const res = await fetch("/api/boost", {
     method: "POST",
@@ -804,6 +891,13 @@ async function refreshReadings() {
   renderRooms(snapshot.rooms || [], snapshot.unit || "C", snapshot.notifications || []);
   renderNotifications(snapshot.notifications || []);
   populateSettingsForm(snapshot);
+
+  try {
+    await fetchRoomConfigs();
+    populateRoomConfigTable();
+  } catch (err) {
+    console.error("Room config fetch failed:", err);
+  }
 
   if (state.viewMode === "floorplan") {
     await ensureManifest();
@@ -956,10 +1050,11 @@ function initRoomConfigModal() {
       if (interactiveTags.includes(target.tagName)) return;
 
       const roomKey = card.getAttribute("data-room-key");
+      state.editingRoomKey = roomKey;
       const roomName = roomKey.replace(/-/g, " ");
-      // Get config from roomConfigs if available, otherwise use defaults
-      const roomConfig = typeof roomConfigs !== "undefined" && roomConfigs[roomKey]
-        ? roomConfigs[roomKey]
+      // Get config from state.roomConfigs if available, otherwise use defaults
+      const roomConfig = state.roomConfigs && state.roomConfigs[roomKey]
+        ? state.roomConfigs[roomKey]
         : defaultConfig;
 
       // Set modal content
@@ -989,8 +1084,7 @@ function initRoomConfigModal() {
 
   // Save room config
   modalSave.addEventListener("click", async () => {
-    const activeCard = document.querySelector(".room-card.is-selected");
-    const roomKey = activeCard?.getAttribute("data-room-key");
+    const roomKey = state.editingRoomKey;
     if (!roomKey) return;
 
     const patch = {
@@ -1001,17 +1095,8 @@ function initRoomConfigModal() {
     };
 
     try {
-      const res = await fetch("/api/rooms/" + roomKey.replace(/ /g, "-") + "/config", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(patch),
-      });
-      if (res.ok) {
-        closeModal();
-        await refreshReadings();
-      } else {
-        alert("Failed to save room config: " + (await res.text()));
-      }
+      await patchRoomConfig(roomKey, patch);
+      closeModal();
     } catch (err) {
       alert("Error saving room config: " + err.message);
     }
@@ -1020,13 +1105,13 @@ function initRoomConfigModal() {
 
 // Populate room config table from roomConfigs
 function populateRoomConfigTable() {
-  const tableBody = document.querySelector("#room-config-table tbody");
-  if (!tableBody || !roomConfigs) return;
+  const tableBody = document.getElementById("room-config-table-body");
+  if (!tableBody || !state.roomConfigs) return;
 
   // Sort rooms alphabetically
-  const roomNames = Object.keys(roomConfigs).sort();
+  const roomNames = Object.keys(state.roomConfigs).sort();
   tableBody.innerHTML = roomNames.map((roomKey) => {
-    const config = roomConfigs[roomKey];
+    const config = state.roomConfigs[roomKey];
     return `
       <tr>
         <td>${roomKey.replace(/-/g, " ")}</td>
@@ -1037,8 +1122,33 @@ function populateRoomConfigTable() {
       </tr>
     `;
   }).join("");
-}
 
-populateRoomConfigTable();
+  // Wire up change handlers for each row
+  roomNames.forEach((roomKey) => {
+    const row = tableBody.querySelector(`tr:has([data-room-key="${roomKey}"])`);
+    if (!row) return;
+    const occupiedInput = row.querySelector(".room-occupied-chbx");
+    const homeInput = row.querySelector(".room-home-input");
+    const awayInput = row.querySelector(".room-away-input");
+    const nightInput = row.querySelector(".room-night-input");
+    const onChange = async () => {
+      const patch = {};
+      if (occupiedInput) patch.occupied = occupiedInput.checked;
+      if (homeInput) patch.target_home_c = parseFloat(homeInput.value) || 20;
+      if (awayInput) patch.target_away_c = parseFloat(awayInput.value) || 16;
+      if (nightInput) patch.target_night_c = parseFloat(nightInput.value) || 18;
+      try {
+        await patchRoomConfig(roomKey, patch);
+        showRoomConfigStatus(`Saved ${roomKey.replace(/-/g, " ")}.`);
+      } catch (err) {
+        showRoomConfigStatus(`Save failed for ${roomKey.replace(/-/g, " ")}: ${err.message}`);
+      }
+    };
+    occupiedInput?.addEventListener("change", onChange);
+    homeInput?.addEventListener("change", onChange);
+    awayInput?.addEventListener("change", onChange);
+    nightInput?.addEventListener("change", onChange);
+  });
+}
 
 boot();

@@ -328,7 +328,8 @@ class StateStore:
 
     def _room_config_dict(self, room_name: str) -> dict[str, Any]:
         """Return the raw dict for a room's config, merging stored with defaults."""
-        stored = self._state.room_config.get(room_name, {})
+        stored_rc = self._state.room_config.get(room_name)
+        stored = stored_rc.model_dump() if stored_rc is not None else {}
         # Start with defaults, then overlay stored values (so stored values take priority)
         defaults: dict[str, Any] = {
             "zone": "Downstairs",
