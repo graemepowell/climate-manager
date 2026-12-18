@@ -390,7 +390,7 @@ class EwelinkProvider(ClimateProvider):
             mode = _parse_trv_mode(params) if include_telemetry else None
             target_temp_c = (
                 None
-                if mode == "off" or not include_telemetry
+                if not include_telemetry
                 else _scale_ewelink_temp(raw_target)
             )
             battery_pct = _parse_int(params.get("battery")) if include_telemetry else None

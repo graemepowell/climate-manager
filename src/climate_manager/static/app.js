@@ -412,7 +412,7 @@ function renderRooms(rooms, unit, notifications) {
       const alertBanner = room.alert ? `<div class="badge error">⚠️ ${esc(room.alert)}</div>` : "";
 
       return `
-        <article class="room-card ${hasAlert ? "has-alert" : ""}" data-room-key="${esc(norm(room.room))}">
+        <article class="room-card ${hasAlert ? "has-alert" : ""}" data-room-key="${esc(norm(room.room))}" style="cursor: pointer;">
           <div class="room-header">
             <div class="room-title-wrap">
               <div class="room-name">${hasAlert ? "⚠️ " : ""}${esc(room.room)}</div>
@@ -931,5 +931,114 @@ document.getElementById("refresh-btn").addEventListener("click", () => {
     document.getElementById("last-updated").textContent = `Error: ${err.message}`;
   });
 });
+
+function initRoomConfigModal() {
+  const modal = document.getElementById("room-config-modal");
+  const modalClose = modal.querySelector(".modal-close");
+  const modalSave = modal.querySelector(".modal-save");
+  const modalCancel = modal.querySelector(".modal-cancel");
+  const roomCards = document.querySelectorAll(".room-card");
+
+  // Default room config values
+  const defaultConfig = {
+    occupied: true,
+    target_home_c: 20,
+    target_away_c: 16,
+    target_night_c: 18,
+  };
+
+  // Open modal on room card click
+  roomCards.forEach((card) => {
+    card.addEventListener("click", (e) => {
+      // Don't open if clicking on interactive elements inside
+      const target = e.target;
+      const interactiveTags = ["BUTTON", "INPUT", "SELECT", "TEXTAREA"];
+      if (interactiveTags.includes(target.tagName)) return;
+
+      const roomKey = card.getAttribute("data-room-key");
+      const roomName = roomKey.replace(/-/g, " ");
+      // Get config from roomConfigs if available, otherwise use defaults
+      const roomConfig = typeof roomConfigs !== "undefined" && roomConfigs[roomKey]
+        ? roomConfigs[roomKey]
+        : defaultConfig;
+
+      // Set modal content
+      document.getElementById("modal-room-name").textContent = roomName;
+      document.getElementById("modal-occupied").checked = roomConfig.occupied !== false;
+      document.getElementById("modal-home").value = roomConfig.target_home_c || 20;
+      document.getElementById("modal-away").value = roomConfig.target_away_c || 16;
+      document.getElementById("modal-night").value = roomConfig.target_night_c || 18;
+
+      // Show modal
+      modal.hidden = false;
+      document.body.style.overflow = "hidden";
+    });
+  });
+
+  // Close modal functions
+  const closeModal = () => {
+    modal.hidden = true;
+    document.body.style.overflow = "";
+  };
+
+  modalClose.addEventListener("click", closeModal);
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
+  modalCancel.addEventListener("click", closeModal);
+
+  // Save room config
+  modalSave.addEventListener("click", async () => {
+    const activeCard = document.querySelector(".room-card.is-selected");
+    const roomKey = activeCard?.getAttribute("data-room-key");
+    if (!roomKey) return;
+
+    const patch = {
+      occupied: document.getElementById("modal-occupied").checked,
+      target_home_c: parseFloat(document.getElementById("modal-home").value) || 20,
+      target_away_c: parseFloat(document.getElementById("modal-away").value) || 16,
+      target_night_c: parseFloat(document.getElementById("modal-night").value) || 18,
+    };
+
+    try {
+      const res = await fetch("/api/rooms/" + roomKey.replace(/ /g, "-") + "/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (res.ok) {
+        closeModal();
+        await refreshReadings();
+      } else {
+        alert("Failed to save room config: " + (await res.text()));
+      }
+    } catch (err) {
+      alert("Error saving room config: " + err.message);
+    }
+  });
+}
+
+// Populate room config table from roomConfigs
+function populateRoomConfigTable() {
+  const tableBody = document.querySelector("#room-config-table tbody");
+  if (!tableBody || !roomConfigs) return;
+
+  // Sort rooms alphabetically
+  const roomNames = Object.keys(roomConfigs).sort();
+  tableBody.innerHTML = roomNames.map((roomKey) => {
+    const config = roomConfigs[roomKey];
+    return `
+      <tr>
+        <td>${roomKey.replace(/-/g, " ")}</td>
+        <td><input type="checkbox" ${config.occupied ? "checked" : ""} data-room-key="${roomKey}" class="room-occupied-chbx"></td>
+        <td><input type="number" step="0.5" min="5" max="30" value="${config.target_home_c || 20}" data-room-key="${roomKey}" class="room-home-input"></td>
+        <td><input type="number" step="0.5" min="5" max="30" value="${config.target_away_c || 16}" data-room-key="${roomKey}" class="room-away-input"></td>
+        <td><input type="number" step="0.5" min="5" max="30" value="${config.target_night_c || 18}" data-room-key="${roomKey}" class="room-night-input"></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+populateRoomConfigTable();
 
 boot();

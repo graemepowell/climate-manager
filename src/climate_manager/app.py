@@ -119,11 +119,12 @@ def create_app(
                 if provider.is_configured():
                     devices = reg._apply_role_overrides(await provider.cached_readings())
                 all_devices.extend(devices)
-                integrations.append(st.model_copy(update={"device_count": len(devices) or st.device_count}))
+                device_count = len(devices) or st.device_count
+                integrations.append(st.model_copy(update={"device_count": device_count}))
                 provider_health[pid] = {
                     "status": "ok" if st.status == "connected" else st.status,
                     "message": st.message,
-                    "device_count": len(devices) if devices else st.device_count,
+                    "device_count": device_count,
                 }
                 poll_ms = (time.perf_counter() - p_start) * 1000
                 events.log(
@@ -169,14 +170,19 @@ def create_app(
         now_iso = datetime.now(UTC).isoformat()
         notifications = compute_notifications(rooms, app_state, now_iso=now_iso)
         total_ms = (time.perf_counter() - started) * 1000
-        poll_cycle_ms = f"Completed poll cycle ({len(rooms)} rooms, {len(all_devices)} devices) in {total_ms:.0f}ms"
+        total_rooms = len(rooms)
+        total_devices = len(all_devices)
+        poll_cycle_ms = (
+            f"Completed poll cycle ({total_rooms} rooms, {total_devices} devices) "
+            f"in {total_ms:.0f}ms"
+        )
         events.log("debug", "poll_cycle", poll_cycle_ms)
 
         return {
             "fetched_at": datetime.now(UTC).isoformat(),
             "unit": "C",
-            "total_rooms": len(rooms),
-            "total_devices": len(all_devices),
+            "total_rooms": total_rooms,
+            "total_devices": total_devices,
             "rooms": rooms,
             "zone_averages": zone_averages,
             "integrations": integrations,
@@ -330,7 +336,7 @@ def create_app(
 
     @app.get("/api/events")
     async def get_api_events(
-        level: EventLevel = Query(default="standard"),
+        level: EventLevel = "standard",
         limit: int = Query(default=100, ge=1, le=500),
     ) -> dict[str, Any]:
         items = events.list_events(level=level, limit=limit)

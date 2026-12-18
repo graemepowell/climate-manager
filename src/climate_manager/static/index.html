@@ -36,6 +36,36 @@
       </div>
     </header>
 
+    <!-- Room Config Modal -->
+    <div id="room-config-modal" class="modal" hidden>
+      <div class="modal-content">
+        <span class="modal-close">&times;</span>
+        <h2 id="modal-room-name"></h2>
+        <div class="modal-grid">
+          <div class="modal-group">
+            <label class="modal-label">Occupied</label>
+            <input type="checkbox" id="modal-occupied">
+          </div>
+          <div class="modal-group">
+            <label class="modal-label">Home (°C)</label>
+            <input type="number" id="modal-home" step="0.5" min="5" max="30">
+          </div>
+          <div class="modal-group">
+            <label class="modal-label">Away (°C)</label>
+            <input type="number" id="modal-away" step="0.5" min="5" max="30">
+          </div>
+          <div class="modal-group">
+            <label class="modal-label">Night (°C)</label>
+            <input type="number" id="modal-night" step="0.5" min="5" max="30">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="modal-save btn">Save</button>
+          <button class="modal-cancel btn">Cancel</button>
+        </div>
+      </div>
+    </div>
+
     <nav class="nav-tabs" aria-label="Main navigation">
       <button class="nav-tab active" type="button" data-tab="rooms">Rooms</button>
       <button class="nav-tab" type="button" data-tab="notifications">
@@ -154,6 +184,30 @@
           <button class="btn" type="submit">Save Settings</button>
         </div>
       </form>
+    </section>
+
+    <!-- Room Occupancy & Targets Section -->
+    <details class="panel" open>
+      <summary>
+        <span>Room Occupancy &amp; Targets</span>
+      </summary>
+      <div class="room-config-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Room</th>
+              <th>Occupied</th>
+              <th>Home (°C)</th>
+              <th>Away (°C)</th>
+              <th>Night (°C)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Populated by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </details>
     </section>
 
     <details class="panel inspector">

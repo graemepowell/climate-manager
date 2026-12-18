@@ -326,6 +326,27 @@ class StateStore:
             self._state.events.append(entry)
             self._write_atomic(self._state)
 
+    def _room_config_dict(self, room_name: str) -> dict[str, Any]:
+        """Return the raw dict for a room's config, merging stored with defaults."""
+        stored = self._state.room_config.get(room_name, {})
+        # Start with defaults, then overlay stored values (so stored values take priority)
+        defaults: dict[str, Any] = {
+            "zone": "Downstairs",
+            "occupied": True,
+            "target_home_c": 20.0,
+            "target_away_c": 16.0,
+            "target_night_c": 18.0,
+            "can_trigger_boiler_assist": True,
+        }
+        result: dict[str, Any] = {}
+        for key in defaults:
+            result[key] = stored.get(key, defaults[key])
+        # Preserve any extra stored keys not in defaults
+        for key in stored:
+            if key not in result:
+                result[key] = stored[key]
+        return result
+
     def ensure_room_config(self, room_name: str) -> RoomConfig:
         """Ensure a room has config, auto-populating from starter or uniform defaults."""
         with self._lock:
@@ -333,6 +354,10 @@ class StateStore:
                 starter = _STARTER_ROOM_CONFIG.get(room_name, {})
                 self._state.room_config[room_name] = RoomConfig(**starter)
                 self._write_atomic(self._state)
+            # Merge stored values with defaults so missing target temps are filled in
+            d = self._room_config_dict(room_name)
+            self._state.room_config[room_name] = RoomConfig(**d)
+            self._write_atomic(self._state)
             return self._state.room_config[room_name]
 
     def get_room_config(self, room_name: str) -> RoomConfig:
@@ -348,7 +373,26 @@ class StateStore:
         with self._lock:
             self.ensure_room_config(room_name)
             current = self._state.room_config[room_name].model_dump()
-            current.update(updates)
+            # Only allow specific keys
+            allowed_keys = {
+                "occupied",
+                "target_home_c",
+                "target_away_c",
+                "target_night_c",
+                "zone",
+                "can_trigger_boiler_assist",
+                "coupled_reference_room",
+                "coupled_ac_room",
+            }
+            filtered = {k: v for k, v in updates.items() if k in allowed_keys}
+            current.update(filtered)
+            # Validate target temperatures are within bounds
+            for field in ("target_home_c", "target_away_c", "target_night_c"):
+                if field in current:
+                    val = current[field]
+                    if isinstance(val, (int, float)) and (val < 5.0 or val > 30.0):
+                        # Clamp to valid range
+                        current[field] = max(5.0, min(30.0, val))
             self._state.room_config[room_name] = RoomConfig(**current)
             self._write_atomic(self._state)
             return self._state.room_config[room_name]

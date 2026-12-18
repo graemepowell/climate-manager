@@ -100,6 +100,9 @@ class RoomConfig(BaseModel):
 
     zone: str = "Downstairs"
     occupied: bool = True
+    target_home_c: float = 20.0
+    target_away_c: float = 16.0
+    target_night_c: float = 18.0
     can_trigger_boiler_assist: bool = True
     coupled_reference_room: str | None = None
     coupled_ac_room: str | None = None
